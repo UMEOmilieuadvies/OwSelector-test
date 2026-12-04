@@ -1,13 +1,13 @@
 {
-  "version": "1.9-test",
+  "version": "1.10-test",
   "kind": "groot",
   "released_at": "2026-12-04",
   "user_notes": [
-    "Via Wijzigingshistorie naast Regels op de kaart is de officiële publicatiehistorie per regeling beschikbaar.",
+    "De wijzigingshistorie maakt onderscheid tussen regels die al gelden, later ingaan en publicaties zonder vastgestelde inwerkingtredingsdatum.",
     "De historie toont per publicatie het Staatsblad- of Staatscourantnummer, de publicatiedatum en de inwerkingtreding."
   ],
   "technical_notes": [
-    "Controleert dagelijkse nieuwe officiële publicaties zonder de historische basis als nieuwe wijziging te melden."
+    "Tijdelijke bronuitval houdt een eerdere gecontroleerde historie intact en wordt niet als nieuwe regel getoond."
   ],
   "resolved_comment_ids": []
 }

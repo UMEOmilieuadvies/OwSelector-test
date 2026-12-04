@@ -243,8 +243,10 @@ def main() -> None:
         else:
             linked, dates, _ = checked.get(identifier, ([], [], False))
             effective_source = identifier.upper()
-        if not linked or not dates:
+        if not linked:
             continue
+        if not dates:
+            dates, effective_source = [""], ""
         for reg_id in linked:
             for effective in dates:
                 item = {
@@ -259,8 +261,8 @@ def main() -> None:
 
     for reg_id in entries:
         entries[reg_id] = sorted({item["id"]: item for item in entries[reg_id]}.values(), key=lambda item: (item["effective_date"], item["published_date"], item["source"]), reverse=True)
-    if failures:
-        raise RuntimeError("Onvolledige officiële broncontrole: " + " | ".join(failures))
+    if failures and not initialized:
+        raise RuntimeError("Eerste historische vulling onvolledig: " + " | ".join(failures))
     if not all(entries.values()):
         missing = ", ".join(key for key, value in entries.items() if not value)
         raise RuntimeError(f"Geen volledig gecontroleerde historie voor: {missing}")
@@ -271,12 +273,12 @@ def main() -> None:
         "schema_version": 2, "initialized": True,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "history_scope": "Alle officiële publicaties van de huidige regelingen; inclusief publicaties van vóór 1 januari 2024.",
-        "entries": entries, "new_entries": new_entries, "source_failures": [],
+        "entries": entries, "new_entries": new_entries, "source_failures": failures,
         "excluded_sources": [{"source": item.upper(), "reason": "Officiële publicatie verwijderd"} for item in sorted(removed_sources)],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Regelinghistorie: {len(all_items)} gecontroleerde records; {len(new_entries)} nieuw; 0 bronfouten.")
+    print(f"Regelinghistorie: {len(all_items)} gecontroleerde records; {len(new_entries)} nieuw; {len(failures)} tijdelijke bronfouten.")
 
 
 if __name__ == "__main__":

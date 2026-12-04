@@ -1,3 +1,13 @@
+## 1.10-test — status van officiële wijzigingen
+
+**Functionele verbetering.**
+
+- De wijzigingshistorie maakt duidelijk onderscheid tussen regels die al gelden, op een toekomstige datum ingaan en publicaties waarvan de inwerkingtreding nog niet is vastgesteld.
+
+**Technisch beheer**
+
+- Een tijdelijke netwerkstoring bij een nieuwe bron houdt de eerder gecontroleerde historie intact.
+
 ## 1.9-test — feitelijke regelinghistorie
 
 **Functionele verbetering.**
