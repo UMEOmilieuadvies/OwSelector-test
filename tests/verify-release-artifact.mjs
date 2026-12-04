@@ -40,6 +40,7 @@ assert.ok(fs.existsSync(path.join(siteDir,'js','app-viewer.js')),'De viewermodul
 assert.ok(fs.existsSync(path.join(siteDir,'article-notes.html')),'De pagina met artikelsgewijze toelichting ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','article-notes.js')),'De bediening van artikelsgewijze toelichting ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_notes_bal_chapter4.json')),'De toelichtingsgegevens ontbreken in de publicatiebundel.');
+assert.ok(fs.existsSync(path.join(siteDir,'data','regulation_publication_history.json')),'De officiële regelinghistorie ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','appendix_notes_index.json')),'De index voor bijlagetoelichtingen ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','nvt','integrated_index.json')),'De index van de geïntegreerde NVT ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','nvt','integrated')),'De geïntegreerde NVT-bestanden ontbreken in de publicatiebundel.');

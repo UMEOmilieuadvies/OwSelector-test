@@ -1,10 +1,10 @@
 {
-  "version": "1.7b-test",
+  "version": "1.7c-test",
   "kind": "herstel",
   "released_at": "2026-12-04",
   "user_notes": [],
   "technical_notes": [
-    "Herstelreleases worden veilig als klein technisch type geregistreerd, zodat de releaseadministratie een publicatie of smoketest niet kan blokkeren."
+    "Voegt de gecontroleerde bronlaag voor regelingbrede publicatiehistorie toe aan de dagelijkse testbouw."
   ],
   "resolved_comment_ids": []
 }

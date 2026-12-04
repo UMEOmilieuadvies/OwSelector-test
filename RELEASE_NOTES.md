@@ -1018,3 +1018,11 @@
 **Technisch beheer**
 
 - Herstelreleases worden veilig als klein technisch type geregistreerd, zodat de releaseadministratie een publicatie of smoketest niet kan blokkeren.
+
+## 1.7c-test — 2026-12-04
+
+**Technisch herstel.**
+
+**Technisch beheer**
+
+- Voegt de gecontroleerde bronlaag voor regelingbrede publicatiehistorie toe aan de dagelijkse testbouw.
