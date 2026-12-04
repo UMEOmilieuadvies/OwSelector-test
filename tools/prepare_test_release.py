@@ -17,6 +17,7 @@ STATIC_PAGES = (
     "nvt.html",
     "beheer.html",
     "historie.html",
+    "regelgeving-historie.html",
     "article-notes.html",
 )
 

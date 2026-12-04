@@ -1,10 +1,13 @@
 {
-  "version": "1.7d-test",
-  "kind": "herstel",
+  "version": "1.8-test",
+  "kind": "groot",
   "released_at": "2026-12-04",
-  "user_notes": [],
+  "user_notes": [
+    "De toepassing meldt eenmalig wanneer officiële nieuwe regels zijn toegevoegd.",
+    "Via Wijzigingshistorie naast Regels op de kaart is de volledige officiële publicatiehistorie per regeling beschikbaar."
+  ],
   "technical_notes": [
-    "Herstelt de NvT-URLcontrole in de browsertest en blokkeert dubbele escaping voortaan vooraf."
+    "Bouwt en vergelijkt dagelijks de officiële regelingbrede publicatiehistorie vanaf 1 januari 2024."
   ],
   "resolved_comment_ids": []
 }

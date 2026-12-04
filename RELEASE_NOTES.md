@@ -1026,3 +1026,16 @@
 **Technisch beheer**
 
 - Voegt de gecontroleerde bronlaag voor regelingbrede publicatiehistorie toe aan de dagelijkse testbouw.
+
+## 1.8-test — 2026-12-04
+
+**Functionele verbetering.**
+
+**Voor gebruikers**
+
+- De toepassing meldt eenmalig wanneer officiële nieuwe regels zijn toegevoegd.
+- Via Wijzigingshistorie naast Regels op de kaart is de volledige officiële publicatiehistorie per regeling beschikbaar.
+
+**Technisch beheer**
+
+- Bouwt en vergelijkt dagelijks de officiële regelingbrede publicatiehistorie vanaf 1 januari 2024.

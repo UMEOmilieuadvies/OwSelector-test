@@ -115,12 +115,12 @@ jobs:
         run: |
           echo "[5/6] Stel testbundel samen en leg promotiekandidaat vast"
           mkdir -p _site/css _site/js _site/data/graph _site/data/illustrations _site/data/nvt
-          cp help.html qna.html nvt.html nvt_catalog.json beheer.html historie.html article-notes.html favicon.svg _site/
+          cp help.html qna.html nvt.html nvt_catalog.json beheer.html historie.html regelgeving-historie.html article-notes.html favicon.svg _site/
           cp release.json _site/release.json
           python tools/prepare_test_release.py
           cp -R images _site/images
           cp css/app.css _site/css/app.css
-          cp js/app-config.js js/app-behavior.js js/app-navigation.js js/app-data-loading.js js/app-viewer.js js/app.js js/beheer.js js/article-history.js _site/js/
+          cp js/app-config.js js/app-behavior.js js/app-navigation.js js/app-data-loading.js js/app-viewer.js js/app.js js/beheer.js js/article-history.js js/regulation-updates.js js/regulation-publication-history.js _site/js/
           cp js/nvt.js _site/js/nvt.js
           cp js/article-notes.js _site/js/
           cp js/qna.js _site/js/qna.js

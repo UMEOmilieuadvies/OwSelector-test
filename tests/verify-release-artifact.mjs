@@ -25,7 +25,7 @@ const config=context.window.OWZ_CONFIG;
 assert.equal(config.version,version,'De samengestelde site gebruikt niet het centrale versienummer.');
 assert.equal(config.environment,environment,'De samengestelde site heeft de verkeerde omgevingsmarkering.');
 
-const staticPages=['index.html','help.html','qna.html','nvt.html','beheer.html','historie.html','article-notes.html'];
+const staticPages=['index.html','help.html','qna.html','nvt.html','beheer.html','historie.html','regelgeving-historie.html','article-notes.html'];
 for(const page of staticPages){
   const rendered=fs.readFileSync(path.join(siteDir,page),'utf8');
   assert.ok(!rendered.includes('__OWZ_VERSION__'),`${page} bevat een onvervangen versieplaatsaanduiding.`);
@@ -41,6 +41,8 @@ assert.ok(fs.existsSync(path.join(siteDir,'article-notes.html')),'De pagina met 
 assert.ok(fs.existsSync(path.join(siteDir,'js','article-notes.js')),'De bediening van artikelsgewijze toelichting ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_notes_bal_chapter4.json')),'De toelichtingsgegevens ontbreken in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','regulation_publication_history.json')),'De officiële regelinghistorie ontbreekt in de publicatiebundel.');
+assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-updates.js')),'De éénmalige wijzigingsmelding ontbreekt in de publicatiebundel.');
+assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-publication-history.js')),'De regelinghistoriepagina mist de eigen bediening.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','appendix_notes_index.json')),'De index voor bijlagetoelichtingen ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','nvt','integrated_index.json')),'De index van de geïntegreerde NVT ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','nvt','integrated')),'De geïntegreerde NVT-bestanden ontbreken in de publicatiebundel.');
