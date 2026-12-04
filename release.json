@@ -1,13 +1,13 @@
 {
-  "version": "1.8-test",
+  "version": "1.9-test",
   "kind": "groot",
   "released_at": "2026-12-04",
   "user_notes": [
-    "De toepassing meldt eenmalig wanneer officiële nieuwe regels zijn toegevoegd.",
-    "Via Wijzigingshistorie naast Regels op de kaart is de volledige officiële publicatiehistorie per regeling beschikbaar."
+    "Via Wijzigingshistorie naast Regels op de kaart is de officiële publicatiehistorie per regeling beschikbaar.",
+    "De historie toont per publicatie het Staatsblad- of Staatscourantnummer, de publicatiedatum en de inwerkingtreding."
   ],
   "technical_notes": [
-    "Bouwt en vergelijkt dagelijks de officiële regelingbrede publicatiehistorie vanaf 1 januari 2024."
+    "Controleert dagelijkse nieuwe officiële publicaties zonder de historische basis als nieuwe wijziging te melden."
   ],
   "resolved_comment_ids": []
 }

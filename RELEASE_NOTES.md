@@ -1,3 +1,11 @@
+## 1.9-test — feitelijke regelinghistorie
+
+**Functionele verbetering.**
+
+- De knop **Wijzigingshistorie** toont nu per huidige regeling de gecontroleerde officiële publicaties.
+- Per vermelding staan uitsluitend het Staatsblad- of Staatscourantnummer, de publicatiedatum, de inwerkingtredingsdatum en het bronnummer daarvan.
+- Verwijderde officiële publicaties worden niet als regelgevingwijziging getoond.
+
 ## 1.4r-test — betrouwbare favorieten en zoekgeschiedenis
 
 - Vernieuwt na een online favorietenwijziging ster, favorietenlijst en artikelweergave samen.

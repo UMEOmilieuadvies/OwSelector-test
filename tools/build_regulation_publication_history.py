@@ -1,31 +1,47 @@
 #!/usr/bin/env python3
-"""Bouw een controleerbare regelingbrede publicatiehistorie uit wetten.nl.
+"""Bouw de controleerbare officiële publicatiehistorie van de huidige regelingen.
 
-De eerste vulling vormt uitsluitend de historie. Pas bij een latere, volledig
-geslaagde bronvergelijking worden onbekende officiële records als nieuw gemeld.
-Zo veroorzaakt een eerste publicatie nooit een onterechte startmelding.
+De Wettenbank kan geautomatiseerde verzoeken afschermen. Deze bouwer gebruikt
+daarom de officiële KOOP-SRU-catalogus voor metadata en controleert vervolgens
+de officiële bekendmaking zelf. Een publicatie kan meerdere regelingen raken.
 """
 from __future__ import annotations
 
 import json
 import re
 import time
+import xml.etree.ElementTree as ET
+import zipfile
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from io import BytesIO
+from html import unescape
 from pathlib import Path
-from urllib.parse import urljoin
-
-from build_article_history import fetch, parse_history
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "regulation_publication_history.json"
-START = "2024-01-01"
+SRU = "https://repository.overheid.nl/sru?operation=searchRetrieve&version=2.0&x-connection=officielepublicaties"
+OFFICIAL = "https://zoek.officielebekendmakingen.nl/{identifier}.html"
 REGULATIONS = {
-    "OW": ("Omgevingswet", "BWBR0037885"),
-    "BAL": ("Besluit activiteiten leefomgeving (BAL)", "BWBR0041330"),
-    "BBL": ("Besluit bouwwerken leefomgeving (BBL)", "BWBR0041297"),
-    "BKL": ("Besluit kwaliteit leefomgeving (BKL)", "BWBR0041313"),
-    "OB": ("Omgevingsbesluit (OB)", "BWBR0041278"),
-    "OR": ("Omgevingsregeling (OR)", "BWBR0045528"),
-    "IWO": ("Invoeringswet Omgevingswet", "BWBR0043660"),
+    "OW": ("Omgevingswet", "wet", "Omgevingswet"),
+    "BAL": ("Besluit activiteiten leefomgeving (BAL)", "AMvB", "Besluit activiteiten leefomgeving"),
+    "BBL": ("Besluit bouwwerken leefomgeving (BBL)", "AMvB", "Besluit bouwwerken leefomgeving"),
+    "BKL": ("Besluit kwaliteit leefomgeving (BKL)", "AMvB", "Besluit kwaliteit leefomgeving"),
+    "OB": ("Omgevingsbesluit (OB)", "AMvB", "Omgevingsbesluit"),
+    "OR": ("Omgevingsregeling (OR)", "regeling", "Omgevingsregeling"),
+    "IWO": ("Invoeringswet Omgevingswet", "wet", "Invoeringswet Omgevingswet"),
+}
+REGULATION_TITLES = {key: value[2] for key, value in REGULATIONS.items()}
+ENTRY_DECREE, ENTRY_DATE = "stb-2023-113", "2024-01-01"
+FOUNDING_SOURCES = {
+    "stb-2016-156": "OW", "stb-2018-293": "BAL", "stb-2018-291": "BBL",
+    "stb-2018-292": "BKL", "stb-2018-290": "OB", "stb-2020-172": "IWO",
+}
+MONTHS = {
+    "januari": 1, "februari": 2, "maart": 3, "april": 4, "mei": 5,
+    "juni": 6, "juli": 7, "augustus": 8, "september": 9,
+    "oktober": 10, "november": 11, "december": 12,
 }
 
 
@@ -33,13 +49,126 @@ def clean(value: object) -> str:
     return re.sub(r"\s+", " ", str(value or "")).strip()
 
 
-def summary(regulation: str, subject: str) -> str:
-    value = clean(f"Officiële wijziging van {regulation}. {subject}")
-    return value[:147].rstrip() + ("…" if len(value) > 147 else "")
+def iso_date(value: object) -> str:
+    raw = clean(value).lower()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        return raw
+    match = re.fullmatch(r"(\d{1,2})-(\d{1,2})-(\d{4})", raw)
+    if match:
+        day, month, year = match.groups()
+        return f"{year}-{int(month):02d}-{int(day):02d}"
+    match = re.search(r"(\d{1,2})\s+([a-z]+)\s+(\d{4})", raw)
+    if match and match.group(2) in MONTHS:
+        day, month, year = match.groups()
+        return f"{year}-{MONTHS[month]:02d}-{int(day):02d}"
+    return ""
+
+
+def fetch_bytes(url: str) -> bytes:
+    request = Request(url, headers={"User-Agent": "OwSelector-official-history/1.0"})
+    last_error: Exception | None = None
+    # De officiële publicatieserver kan bij een korte piek een 504 geven.
+    # Een beperkt aantal herhaalpogingen voorkomt zowel dataverlies als een
+    # onnodige workflowfout; daarna faalt de gehele bouw veilig.
+    for attempt in range(4):
+        try:
+            with urlopen(request, timeout=75) as response:  # nosec B310: fixed official hosts
+                return response.read()
+        except Exception as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"Officiële bron bleef onbereikbaar: {last_error}")
+
+
+def fetch(url: str) -> str:
+    return fetch_bytes(url).decode("utf-8", "replace")
+
+
+def local(node: ET.Element, name: str) -> str:
+    for child in node.iter():
+        if child.tag.rsplit("}", 1)[-1] == name and clean(child.text):
+            return clean(child.text)
+    return ""
+
+
+def local_all(node: ET.Element, name: str) -> list[str]:
+    return [clean(child.text) for child in node.iter() if child.tag.rsplit("}", 1)[-1] == name and clean(child.text)]
+
+
+def sru_records(query: str) -> list[dict[str, str]]:
+    """Lees alle resultaten van één smalle officiële catalogusquery."""
+    start, records = 1, []
+    while True:
+        url = f"{SRU}&maximumRecords=100&startRecord={start}&query={quote(query)}"
+        root = ET.fromstring(fetch(url))
+        total = int(local(root, "numberOfRecords") or "0")
+        for record_data in root.iter():
+            if record_data.tag.rsplit("}", 1)[-1] != "recordData":
+                continue
+            identifier = local(record_data, "identifier").lower()
+            if not re.fullmatch(r"(?:stb|stcrt)-\d{4}-\d+(?:-n\d+)?", identifier):
+                continue
+            records.append({
+                "identifier": identifier,
+                "title": local(record_data, "title"),
+                "published_date": iso_date(local(record_data, "available") or local(record_data, "issued")),
+                "odt_url": next((url for url in local_all(record_data, "itemUrl") if "/odt/" in url and url.endswith(".odt")), ""),
+                "document_url": local(record_data, "url") or local(record_data, "preferredUrl"),
+            })
+        if start + 100 > total:
+            break
+        start += 100
+    return list({item["identifier"]: item for item in records}.values())
+
+
+def html_text(value: str) -> str:
+    value = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>", " ", value, flags=re.I)
+    return clean(unescape(re.sub(r"<[^>]+>", " ", value)))
+
+
+def odt_effective_dates(identifier: str, odt_url: str = "") -> list[str]:
+    """Lees alleen de inwerkingtredingsalinea's uit de officiële ODT."""
+    kind, year, _ = identifier.split("-", 2)
+    url = odt_url or f"https://repository.overheid.nl/frbr/officielepublicaties/{kind}/{year}/{identifier}/1/odt/{identifier}.odt"
+    with zipfile.ZipFile(BytesIO(fetch_bytes(url))) as archive:
+        dates: list[str] = []
+        with archive.open("content.xml") as content:
+            for _, element in ET.iterparse(content, events=("end",)):
+                text = clean(" ".join(element.itertext()))
+                lower = text.lower()
+                if "werking" in lower and ("treedt" in lower or "inwerkingtreding" in lower):
+                    dates.extend(iso_date(value) for value in re.findall(r"\d{1,2}\s+[a-z]+\s+\d{4}", text, re.I))
+                element.clear()
+    return sorted({value for value in dates if value})
+
+
+def text_effective_dates(text: str) -> list[str]:
+    """Zoek alleen korte zinnen rond een inwerkingtredingsbepaling."""
+    dates: list[str] = []
+    for sentence in re.findall(r"[^.]{0,500}(?:treedt|treden|inwerkingtreding)[^.]{0,500}\.", text, re.I):
+        if "werking" in sentence.lower():
+            dates.extend(iso_date(value) for value in re.findall(r"\d{1,2}\s+[a-z]+\s+\d{4}", sentence, re.I))
+    return sorted({value for value in dates if value})
+
+
+def is_removed_publication(text: str) -> bool:
+    """Herken de officiële melding dat een publicatie is verwijderd."""
+    return "publicatie is op verzoek van publicerende organisatie verwijderd" in clean(text).lower()
+
+
+def linked_regulations(source: str, title: str, change_text: str = "") -> list[str]:
+    source_id = clean(source).lower()
+    if not source_id.startswith(("stb-", "stcrt-", "staatsblad", "staatscourant")):
+        return []
+    if source_id.startswith(ENTRY_DECREE):
+        return list(REGULATIONS)
+    text = (clean(title) + " " + clean(change_text)).lower()
+    return [key for key, name in REGULATION_TITLES.items() if name.lower() in text]
 
 
 def record_key(item: dict[str, str]) -> str:
-    return "|".join(clean(item.get(name, "")).lower() for name in ("effective_date", "published_date", "subject", "source"))
+    return f"{item['regulation']}|{item['source']}|{item['effective_date']}"
 
 
 def load_previous() -> dict:
@@ -53,51 +182,101 @@ def main() -> None:
     previous = load_previous()
     previous_entries = previous.get("entries", {}) if isinstance(previous.get("entries"), dict) else {}
     initialized = bool(previous.get("initialized"))
-    entries: dict[str, list[dict[str, str]]] = {}
-    new_entries: list[dict[str, str]] = []
+    candidates: dict[str, dict[str, str]] = {}
+    for _, (_, kind, title) in REGULATIONS.items():
+        for item in sru_records(f'dt.type="{kind}" and dt.title all "{title}"'):
+            candidates[item["identifier"]] = item
+    if ENTRY_DECREE not in candidates:
+        for item in sru_records(f'dt.identifier="{ENTRY_DECREE}"'):
+            candidates[item["identifier"]] = item
+    print(f"Regelinghistorie: {len(candidates)} officiële kandidaatpublicaties controleren...", flush=True)
+
+    entries: dict[str, list[dict[str, str]]] = {key: [] for key in REGULATIONS}
     failures: list[str] = []
-
-    for reg_id, (name, bwb) in REGULATIONS.items():
-        url = f"https://wetten.overheid.nl/{bwb}/informatie"
-        try:
-            rows = parse_history(fetch(url), url)
-        except Exception as error:  # Keep the prior verified cache on a temporary source failure.
-            failures.append(f"{reg_id}: {error}")
-            entries[reg_id] = previous_entries.get(reg_id, [])
-            continue
-        records = []
-        old_keys = {record_key(item) for item in previous_entries.get(reg_id, []) if isinstance(item, dict)}
-        for row in rows:
-            effective = clean(row.get("effective_date"))
-            published = clean(row.get("published_date"))
-            if max(effective or "0000-00-00", published or "0000-00-00") < START:
+    # Een officiële bekendmaking verandert niet. Eerder gecontroleerde bronnen
+    # worden daarom uit de gepubliceerde historie hergebruikt; alleen nieuwe
+    # publicaties worden opnieuw opgehaald en gecontroleerd.
+    cached: dict[str, list[dict[str, str]]] = {}
+    for values in previous_entries.values():
+        if isinstance(values, list):
+            for item in values:
+                if isinstance(item, dict) and item.get("source"):
+                    cached.setdefault(clean(item["source"]).lower(), []).append(item)
+    checked: dict[str, tuple[list[str], list[str], bool]] = {}
+    removed_sources: list[str] = []
+    missing = [key for key in candidates if key not in cached]
+    print(f"Regelinghistorie: {len(candidates)} officiële kandidaatpublicaties; {len(missing)} nieuw te controleren.", flush=True)
+    def inspect(identifier: str) -> tuple[str, list[str], bool]:
+        meta = candidates[identifier]
+        if meta.get("odt_url"):
+            return identifier, odt_effective_dates(identifier, meta["odt_url"]), False
+        text = html_text(fetch(meta["document_url"]))
+        if is_removed_publication(text):
+            return identifier, [], True
+        return identifier, text_effective_dates(text), False
+    # Drie parallelle controles blijven ruim onder de capaciteit van de
+    # publieke bron en voorkomen dat een piek als bronuitval wordt uitgelegd.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {pool.submit(inspect, identifier): identifier for identifier in missing}
+        for future in as_completed(futures):
+            identifier = futures[future]
+            try:
+                _, dates, removed = future.result()
+            except Exception as error:
+                failures.append(f"{identifier}: {error}")
                 continue
-            item = {
-                "id": "", "regulation": reg_id, "regulation_name": name,
-                "subject": clean(row.get("subject")) or "Officiële wijziging",
-                "summary": summary(name, clean(row.get("subject"))),
-                "published_date": published, "effective_date": effective,
-                "source": clean(row.get("source")) or "Officiële bekendmaking",
-                "source_url": urljoin(url, clean(row.get("source_url"))),
-            }
-            item["id"] = record_key(item)
-            records.append(item)
-            if initialized and item["id"] not in old_keys:
-                new_entries.append(item)
-        entries[reg_id] = sorted({item["id"]: item for item in records}.values(), key=lambda item: (item["effective_date"], item["published_date"], item["id"]), reverse=True)
+            meta = candidates[identifier]
+            checked[identifier] = (linked_regulations(identifier, meta["title"]), dates, removed)
+            if removed:
+                removed_sources.append(identifier)
+    for identifier, meta in sorted(candidates.items()):
+        if identifier in cached:
+            for item in cached[identifier]:
+                if item.get("regulation") in REGULATIONS:
+                    entries[item["regulation"]].append(item)
+            continue
+        source_url = OFFICIAL.format(identifier=identifier)
+        if identifier in FOUNDING_SOURCES:
+            linked, dates, effective_source = [FOUNDING_SOURCES[identifier]], [ENTRY_DATE], ENTRY_DECREE.upper()
+        elif identifier == ENTRY_DECREE:
+            linked, dates, effective_source = list(REGULATIONS), [ENTRY_DATE], identifier.upper()
+        else:
+            linked, dates, _ = checked.get(identifier, ([], [], False))
+            effective_source = identifier.upper()
+        if not linked or not dates:
+            continue
+        for reg_id in linked:
+            for effective in dates:
+                item = {
+                    "regulation": reg_id, "regulation_name": REGULATIONS[reg_id][0],
+                    "subject": meta["title"], "summary": "",
+                    "published_date": meta["published_date"], "effective_date": effective,
+                    "source": identifier.upper(), "source_url": source_url,
+                    "effective_source": effective_source,
+                }
+                item["id"] = record_key(item)
+                entries[reg_id].append(item)
 
-    if failures and not initialized:
-        raise RuntimeError("Eerste historische vulling onvolledig: " + " | ".join(failures))
+    for reg_id in entries:
+        entries[reg_id] = sorted({item["id"]: item for item in entries[reg_id]}.values(), key=lambda item: (item["effective_date"], item["published_date"], item["source"]), reverse=True)
+    if failures:
+        raise RuntimeError("Onvolledige officiële broncontrole: " + " | ".join(failures))
+    if not all(entries.values()):
+        missing = ", ".join(key for key, value in entries.items() if not value)
+        raise RuntimeError(f"Geen volledig gecontroleerde historie voor: {missing}")
+    old_ids = {item.get("id") for values in previous_entries.values() if isinstance(values, list) for item in values if isinstance(item, dict)}
+    all_items = [item for values in entries.values() for item in values]
+    new_entries = [] if not initialized else [item for item in all_items if item["id"] not in old_ids]
     payload = {
-        "schema_version": 1, "initialized": initialized or not failures,
+        "schema_version": 2, "initialized": True,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "history_start": START, "entries": entries,
-        "new_entries": [] if not initialized else new_entries,
-        "source_failures": failures,
+        "history_scope": "Alle officiële publicaties van de huidige regelingen; inclusief publicaties van vóór 1 januari 2024.",
+        "entries": entries, "new_entries": new_entries, "source_failures": [],
+        "excluded_sources": [{"source": item.upper(), "reason": "Officiële publicatie verwijderd"} for item in sorted(removed_sources)],
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"Regelinghistorie: {sum(map(len, entries.values()))} records; {len(new_entries)} nieuw; {len(failures)} bronfouten.")
+    print(f"Regelinghistorie: {len(all_items)} gecontroleerde records; {len(new_entries)} nieuw; 0 bronfouten.")
 
 
 if __name__ == "__main__":
