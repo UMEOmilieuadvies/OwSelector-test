@@ -1,3 +1,10 @@
+## 1.10a-test — herstel zoekindexwissel
+
+**Technisch herstel.**
+
+- De zoekindex wisselt nu altijd mee wanneer een andere regeling wordt gekozen.
+- Herstelt de preproductie-browsertest voor een artikel buiten de startregeling.
+
 ## 1.10-test — status van officiële wijzigingen
 
 **Functionele verbetering.**
