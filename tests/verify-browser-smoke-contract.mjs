@@ -12,6 +12,8 @@ assert.doesNotMatch(smoke, /waitForFunction\(\(\) => !document\.getElementById\(
 assert.match(smoke, /data-result-type="article"/, 'De browserproef moet expliciet een artikel selecteren.');
 assert.match(smoke, /data-article-result/, 'De browserproef moet een stabiele artikelidentificatie gebruiken.');
 assert.match(smoke, /page\.screenshot/, 'De browserproef moet bij een fout diagnose vastleggen.');
+assert.ok(smoke.includes(String.raw`/article-notes\.html\?/`), 'De browserproef moet de echte URL van de NvT-pagina herkennen.');
+assert.ok(!smoke.includes(String.raw`/article-notes\\.html\\?/`), 'De browserproef mag de NvT-URL niet dubbel escapen.');
 assert.match(workflow, /npm ci/, 'Browserafhankelijkheden moeten uit het lockbestand worden geïnstalleerd.');
 assert.match(workflow, /ubuntu-24\.04/, 'De browserrunner moet bewust zijn gekozen.');
 assert.match(workflow, /concurrency:/, 'Overlappende browserproeven moeten worden voorkomen.');

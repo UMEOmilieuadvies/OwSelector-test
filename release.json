@@ -1,10 +1,10 @@
 {
-  "version": "1.7c-test",
+  "version": "1.7d-test",
   "kind": "herstel",
   "released_at": "2026-12-04",
   "user_notes": [],
   "technical_notes": [
-    "Voegt de gecontroleerde bronlaag voor regelingbrede publicatiehistorie toe aan de dagelijkse testbouw."
+    "Herstelt de NvT-URLcontrole in de browsertest en blokkeert dubbele escaping voortaan vooraf."
   ],
   "resolved_comment_ids": []
 }
