@@ -1,11 +1,10 @@
 {
-  "version": "1.7-test",
-  "kind": "klein",
-  "released_at": "2026-11-23",
-  "user_notes": [
-    "De toelichting bij artikelen blijft leesbaar wanneer de officiële bron een zin over meerdere regels afbreekt.",
-    "Juridische koppen in de nota van toelichting volgen voortaan de structuur van de officiële bron."
+  "version": "1.7a-test",
+  "kind": "herstel",
+  "released_at": "2026-12-04",
+  "user_notes": [],
+  "technical_notes": [
+    "De preproductie-browsertest zoekt na een regelingswissel via Enter en wacht niet meer op een timinggevoelige knopstatus."
   ],
-  "technical_notes": [],
   "resolved_comment_ids": []
 }

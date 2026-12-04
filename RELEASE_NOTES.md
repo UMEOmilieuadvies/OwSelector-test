@@ -1005,3 +1005,8 @@
 **Technisch beheer**
 
 - Voegt brongebonden kopstructuur en regressieproeven toe voor NvT-weergave.
+
+## 1.7a-test — 2026-12-04
+
+- Herstel van de preproductie-browsertest: na een regelingswissel wordt de zoekactie via Enter uitgevoerd, zodat de test niet meer afhankelijk is van een asynchroon bijgewerkte knopstatus.
+- Dit is uitsluitend een technische herstelrelease; er is geen gebruikersmelding bij het starten van de applicatie.

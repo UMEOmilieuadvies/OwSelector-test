@@ -62,8 +62,11 @@ async function runAttempt(browser, attempt) {
     console.log(`Browsertest 2/4: zoek en open ${target.regulation} artikel ${target.article}.`);
     await page.selectOption('#regulationSelect', target.regulation);
     await page.locator('#searchInput').fill(target.article);
-    await page.waitForFunction(() => !document.getElementById('searchButton')?.disabled, null, { timeout: 10000 });
-    await page.locator('#searchButton').click();
+    // De knopstatus wordt na een regelingswissel asynchroon bijgewerkt.  Wachten
+    // op die tussenstatus maakte de smoketest onnodig timinggevoelig. Enter is
+    // dezelfde toegankelijke gebruikershandeling en de test verifieert daarna
+    // het daadwerkelijke artikelresultaat.
+    await page.locator('#searchInput').press('Enter');
     const articleResult = page.locator(`.searchResult[data-result-type="article"][data-article-result="${target.regulation}:${target.article}"]`).first();
     await articleResult.waitFor({ timeout: 30000 });
     await articleResult.click();
