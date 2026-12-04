@@ -1,10 +1,10 @@
 {
-  "version": "1.7a-test",
+  "version": "1.7b-test",
   "kind": "herstel",
   "released_at": "2026-12-04",
   "user_notes": [],
   "technical_notes": [
-    "De preproductie-browsertest zoekt na een regelingswissel via Enter en wacht niet meer op een timinggevoelige knopstatus."
+    "Herstelreleases worden veilig als klein technisch type geregistreerd, zodat de releaseadministratie een publicatie of smoketest niet kan blokkeren."
   ],
   "resolved_comment_ids": []
 }

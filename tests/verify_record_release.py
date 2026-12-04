@@ -15,6 +15,10 @@ SPEC.loader.exec_module(MODULE)
 def main() -> None:
     assert MODULE.release_notes({"user_notes": ["Zichtbare wijziging."], "technical_notes": ["Beheer."]}) == ["Zichtbare wijziging."]
     assert MODULE.release_notes({"notes": ["Oude zichtbare wijziging."]}) == ["Oude zichtbare wijziging."]
+    assert MODULE.supabase_release_kind({"kind": "groot"}) == "groot"
+    assert MODULE.supabase_release_kind({"kind": "klein"}) == "klein"
+    assert MODULE.supabase_release_kind({"kind": "herstel"}) == "klein"
+    assert MODULE.supabase_release_kind({"kind": "onbekend"}) == "klein"
     try:
         MODULE.release_notes({"user_notes": "geen lijst"})
     except ValueError:

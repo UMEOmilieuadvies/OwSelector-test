@@ -5,6 +5,7 @@ import json, os, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+SUPABASE_RELEASE_KINDS = {"groot", "klein"}
 
 
 def release_notes(release: dict[str, object]) -> list[str]:
@@ -18,6 +19,12 @@ def release_notes(release: dict[str, object]) -> list[str]:
     if not isinstance(notes, list) or not all(isinstance(note, str) for note in notes):
         raise ValueError("release.json moet een lijst met gebruikersnotities bevatten.")
     return notes
+
+
+def supabase_release_kind(release: dict[str, object]) -> str:
+    """Map technische hersteltypen naar het bestaande databasecontract."""
+    kind = str(release.get("kind", "")).strip().lower()
+    return kind if kind in SUPABASE_RELEASE_KINDS else "klein"
 
 
 def request(method: str, url: str, key: str, payload: object | None = None) -> None:
@@ -43,7 +50,7 @@ def main() -> None:
     base = os.environ["SUPABASE_URL"].rstrip("/")
     key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
     release = json.loads((ROOT / "release.json").read_text(encoding="utf-8"))
-    record = {"version": release["version"], "release_kind": release["kind"], "published_at": release["released_at"] + "T00:00:00Z", "notes": release_notes(release), "commit_sha": os.environ.get("GITHUB_SHA", ""), "pages_url": os.environ.get("PAGES_URL", "")}
+    record = {"version": release["version"], "release_kind": supabase_release_kind(release), "published_at": release["released_at"] + "T00:00:00Z", "notes": release_notes(release), "commit_sha": os.environ.get("GITHUB_SHA", ""), "pages_url": os.environ.get("PAGES_URL", "")}
     request("POST", base + "/rest/v1/releases?on_conflict=version", key, record)
     ids = [str(item) for item in release.get("resolved_comment_ids", []) if str(item)]
     if ids:
