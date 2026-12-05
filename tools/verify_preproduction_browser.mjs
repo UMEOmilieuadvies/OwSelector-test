@@ -61,11 +61,19 @@ async function runAttempt(browser, attempt) {
 
     console.log(`Browsertest 2/4: zoek en open ${target.regulation} artikel ${target.article}.`);
     await page.selectOption('#regulationSelect', target.regulation);
+    await page.waitForFunction(regulation => {
+      const configured = (window.OWZ_CONFIG?.regulations || []).find(item => item.id === regulation);
+      const select = document.getElementById('regulationSelect');
+      const input = document.getElementById('searchInput');
+      const status = document.getElementById('status');
+      return configured
+        && select?.value === regulation
+        && input?.placeholder === `Zoek in ${configured.name}…`
+        && status?.textContent === `Startregeling: ${configured.name}.`;
+    }, target.regulation, { timeout: 30000 });
     await page.locator('#searchInput').fill(target.article);
-    // De knopstatus wordt na een regelingswissel asynchroon bijgewerkt.  Wachten
-    // op die tussenstatus maakte de smoketest onnodig timinggevoelig. Enter is
-    // dezelfde toegankelijke gebruikershandeling en de test verifieert daarna
-    // het daadwerkelijke artikelresultaat.
+    // Enter is dezelfde toegankelijke gebruikershandeling als die van de gebruiker.
+    // De regelingwissel zelf is hierboven op een zichtbare eindtoestand gecontroleerd.
     await page.locator('#searchInput').press('Enter');
     const articleResult = page.locator(`.searchResult[data-result-type="article"][data-article-result="${target.regulation}:${target.article}"]`).first();
     await articleResult.waitFor({ timeout: 30000 });

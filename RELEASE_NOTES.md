@@ -1,3 +1,14 @@
+## 1.11-test — regelinghistorie per regeling
+
+**Functionele verbetering.**
+
+- De wijzigingshistorie is gegroepeerd per regeling.
+- Binnen elke regeling staat de nieuwste officiële publicatie bovenaan.
+
+**Technisch beheer.**
+
+- De browser-smoketest wacht aantoonbaar tot een regelingwissel volledig in het scherm is verwerkt.
+
 ## 1.10a-test — herstel zoekindexwissel
 
 **Technisch herstel.**

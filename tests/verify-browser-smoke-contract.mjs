@@ -8,6 +8,8 @@ const app = fs.readFileSync('js/app.js', 'utf8');
 assert.match(smoke, /browser\.newContext\(\)/, 'Iedere browserpoging moet een schone context gebruiken.');
 assert.match(smoke, /dismissReleaseWelcome/, 'De browserproef moet het wijzigingsvenster beheersen.');
 assert.match(smoke, /searchInput'\)\.press\('Enter'\)/, 'De browserproef moet zoeken via de stabiele Enter-handeling.');
+assert.match(smoke, /Zoek in \$\{configured\.name\}…/, 'De browserproef moet de zichtbare eindtoestand van de regelingwissel afwachten.');
+assert.match(smoke, /Startregeling: \$\{configured\.name\}\./, 'De browserproef moet bevestigen dat de regelingwissel volledig is verwerkt.');
 assert.doesNotMatch(smoke, /waitForFunction\(\(\) => !document\.getElementById\('searchButton'\)\?\.disabled/, 'De browserproef mag niet wachten op de timinggevoelige knopstatus.');
 assert.match(smoke, /data-result-type="article"/, 'De browserproef moet expliciet een artikel selecteren.');
 assert.match(smoke, /data-article-result/, 'De browserproef moet een stabiele artikelidentificatie gebruiken.');

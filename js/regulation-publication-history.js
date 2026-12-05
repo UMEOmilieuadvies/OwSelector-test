@@ -1,2 +1,57 @@
 'use strict';
-(()=>{const o=document.getElementById('regulationHistoryContent'),e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),d=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v).split('-').reverse().join('-'):String(v||'onbekend'),status=i=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(String(i.effective_date||'')))return 'Datum van inwerkingtreding nog niet vastgesteld';return i.effective_date>new Date().toISOString().slice(0,10)?'In werking vanaf '+d(i.effective_date):'In werking sinds '+d(i.effective_date)};async function l(){try{const r=await fetch('data/regulation_publication_history.json',{cache:'no-store'});if(!r.ok)throw 0;const x=await r.json(),g=Object.values(x.entries||{}).filter(a=>a.length);o.innerHTML=g.map(a=>'<section class="historyList"><h2>'+e(a[0].regulation_name)+'</h2>'+a.map(i=>'<article class="historyItemCard"><h2>'+e(i.subject)+'</h2><p class="historySource">Publicatie: <a href="'+e(i.source_url)+'" target="_blank" rel="noopener">'+e(i.source)+' ↗</a> · '+e(d(i.published_date))+'<br>'+e(status(i))+(i.effective_source?' · '+e(i.effective_source):'')+'</p></article>').join('')+'</section>').join('')}catch(_){o.innerHTML='<div class="historyEmpty">De officiële publicatiehistorie is tijdelijk niet beschikbaar.</div>'}}l()})();
+
+(() => {
+  const content = document.getElementById('regulationHistoryContent');
+  const regulationOrder = ['OW', 'BAL', 'BBL', 'BKL', 'OB', 'OR', 'IWO'];
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const formatDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))
+    ? String(value).split('-').reverse().join('-')
+    : 'onbekend';
+  const effectiveStatus = item => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(item.effective_date || ''))) {
+      return 'Datum van inwerkingtreding nog niet vastgesteld';
+    }
+    return item.effective_date > new Date().toISOString().slice(0, 10)
+      ? `In werking vanaf ${formatDate(item.effective_date)}`
+      : `In werking sinds ${formatDate(item.effective_date)}`;
+  };
+  const sortNewestFirst = (left, right) => String(right.published_date || '')
+    .localeCompare(String(left.published_date || ''))
+    || String(right.source || '').localeCompare(String(left.source || ''))
+    || String(left.effective_date || '').localeCompare(String(right.effective_date || ''));
+  const renderItem = item => `<article class="historyItemCard">
+    <h3>${escapeHtml(item.subject)}</h3>
+    <p class="historySource">Publicatie: <a href="${escapeHtml(item.source_url)}" target="_blank" rel="noopener">${escapeHtml(item.source)} ↗</a> · ${escapeHtml(formatDate(item.published_date))}<br>${escapeHtml(effectiveStatus(item))}${item.effective_source ? ` · ${escapeHtml(item.effective_source)}` : ''}</p>
+  </article>`;
+  const renderGroup = ([regulation, entries]) => {
+    const sorted = [...entries].sort(sortNewestFirst);
+    return `<section class="historyList" data-regulation="${escapeHtml(regulation)}">
+      <h2>${escapeHtml(sorted[0].regulation_name)}</h2>
+      <p class="historyGroupMeta">Officiële publicaties, nieuwste eerst.</p>
+      ${sorted.map(renderItem).join('')}
+    </section>`;
+  };
+  async function loadHistory() {
+    try {
+      const response = await fetch('data/regulation_publication_history.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('history unavailable');
+      const data = await response.json();
+      const groups = Object.entries(data.entries || {})
+        .filter(([, entries]) => Array.isArray(entries) && entries.length)
+        .sort(([left], [right]) => {
+          const leftIndex = regulationOrder.indexOf(left);
+          const rightIndex = regulationOrder.indexOf(right);
+          return (leftIndex < 0 ? regulationOrder.length : leftIndex) - (rightIndex < 0 ? regulationOrder.length : rightIndex)
+            || left.localeCompare(right);
+        });
+      content.innerHTML = groups.length
+        ? groups.map(renderGroup).join('')
+        : '<div class="historyEmpty">Er zijn nog geen officiële publicaties beschikbaar.</div>';
+    } catch (_) {
+      content.innerHTML = '<div class="historyEmpty">De officiële publicatiehistorie is tijdelijk niet beschikbaar.</div>';
+    }
+  }
+  loadHistory();
+})();

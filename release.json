@@ -1,10 +1,12 @@
 {
-  "version": "1.10a-test",
-  "kind": "herstel",
-  "released_at": "2026-12-04",
-  "user_notes": [],
+  "version": "1.11-test",
+  "kind": "functioneel",
+  "released_at": "2026-12-05",
+  "user_notes": [
+    "De wijzigingshistorie is nu per regeling gegroepeerd; binnen iedere regeling staat de nieuwste officiële publicatie bovenaan."
+  ],
   "technical_notes": [
-    "Herstelt de zoekindex na een regelingwissel, zodat de preproductie-browsertest en de zoekactie dezelfde regeling gebruiken."
+    "De browser-smoketest wacht na een regelingwissel voortaan op de zichtbare eindtoestand voordat een zoekopdracht wordt uitgevoerd."
   ],
   "resolved_comment_ids": []
 }
