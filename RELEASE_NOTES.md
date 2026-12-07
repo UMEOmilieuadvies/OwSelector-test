@@ -1,4 +1,4 @@
-## 1.12-test — actuele toelichting graven in bodem
+## 1.12a-test — actuele toelichting graven in bodem
 
 **Functionele verbetering.**
 
@@ -10,6 +10,7 @@
 - Een wijzigingsnota wordt alleen gepubliceerd na een unieke officiële bronpassage, een expliciete juridische scope en een regressiecontrole.
 - Oude of niet-geregistreerde bronbestanden stoppen de bouw voortaan voordat ze kunnen worden gepubliceerd.
 - Bronophaal, grafiekbouw en NvT gebruiken voortaan dezelfde regelingcatalogus; een ontbrekende registratie stopt de testbouw.
+- Herstel van de publicatiestap: de vroege clientcontrole verwacht geen bronbestand dat pas in een latere workflowstap wordt opgehaald.
 
 ## 1.11-test — regelinghistorie per regeling
 

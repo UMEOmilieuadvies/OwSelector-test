@@ -32,7 +32,6 @@ for(const [id,regulation] of notesRegulations){
   assert.ok(typeof regulation.source_xml==='string'&&regulation.source_xml.endsWith('.xml'),`${id}: NvT-catalogus mist de actuele bron-XML.`);
   assert.equal(clientRegulations.get(id).file,regulation.graph_file,`${id}: app en bronbouw hebben verschillende grafiekbestanden.`);
   assert.ok(typeof regulation.graph_file==='string'&&regulation.graph_file.endsWith('_legal_graph.json'),`${id}: NvT-catalogus mist het juridische grafiekbestand.`);
-  assert.ok(fs.existsSync(`data/source/${regulation.source_xml}`),`${id}: actuele NvT-bron-XML ontbreekt.`);
 }
 const source=fs.readFileSync('js/app.js','utf8');
 assert.ok(!source.includes('pqpsajcjydvagrfxfeye'),'Productie-Supabase mag niet in de testcode voorkomen.');
