@@ -1,3 +1,16 @@
+## 1.12-test — actuele toelichting graven in bodem
+
+**Functionele verbetering.**
+
+- De toelichting bij de actuele BAL-regels voor graven in bodem verwijst nu naar Staatsblad 2026, 164.
+- Dit geldt voor de artikelen 4.1219 tot en met 4.1230 van paragraaf 4.119.
+
+**Technisch beheer.**
+
+- Een wijzigingsnota wordt alleen gepubliceerd na een unieke officiële bronpassage, een expliciete juridische scope en een regressiecontrole.
+- Oude of niet-geregistreerde bronbestanden stoppen de bouw voortaan voordat ze kunnen worden gepubliceerd.
+- Bronophaal, grafiekbouw en NvT gebruiken voortaan dezelfde regelingcatalogus; een ontbrekende registratie stopt de testbouw.
+
 ## 1.11-test — regelinghistorie per regeling
 
 **Functionele verbetering.**

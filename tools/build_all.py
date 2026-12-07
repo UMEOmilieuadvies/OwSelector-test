@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import json, subprocess, sys
+from regulation_catalog import load_regulations
 
 BASE = Path(__file__).resolve().parent
 APPROOT = BASE.parent
@@ -8,15 +9,7 @@ DATA = APPROOT / "data"
 SOURCE = DATA / "source"
 GRAPH = DATA / "graph"
 
-REGS = [
-    ("OW",  "BWBR0037885", "omgevingswet", "ow"),
-    ("BAL", "BWBR0041330", "bal", "bal"),
-    ("BBL", "BWBR0041297", "bbl", "bbl"),
-    ("BKL", "BWBR0041313", "bkl", "bkl"),
-    ("OB",  "BWBR0041278", "ob", "ob"),
-    ("OR",  "BWBR0045528", "or", "or"),
-    ("IWO", "BWBR0043660", "invoeringswet_omgevingswet", "iwo"),
-]
+REGS = [(item["id"], item["bwb"], item["source_xml"], item["graph_file"]) for item in load_regulations()]
 
 PARSER = BASE / "bwb_parser.py"
 EXTERNAL_REFS = BASE / "build_external_refs.py"
@@ -36,9 +29,9 @@ def main():
     ok = True
     built = 0
     missing = []
-    for label, bwb, xmlstem, graphstem in REGS:
-        xml = SOURCE / f"{xmlstem}.xml"
-        graph = GRAPH / f"{graphstem}_legal_graph.json"
+    for label, bwb, xmlfile, graphfile in REGS:
+        xml = SOURCE / xmlfile
+        graph = GRAPH / graphfile
         log(f"[{label}] XML: {xml}")
         log(f"[{label}] GRAPH: {graph}")
 

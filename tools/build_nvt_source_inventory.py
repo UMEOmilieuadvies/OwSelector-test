@@ -15,15 +15,12 @@ from urllib.request import Request, urlopen
 import json
 import re
 import time
+from regulation_catalog import load_regulations
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data' / 'nvt' / 'source_inventory.json'
 CATALOG = ROOT / 'nvt_catalog.json'
-REGS = {
-    'OW': 'BWBR0037885', 'BAL': 'BWBR0041330', 'BBL': 'BWBR0041297',
-    'BKL': 'BWBR0041313', 'OB': 'BWBR0041278', 'OR': 'BWBR0045528',
-    'IWO': 'BWBR0043660',
-}
+REGS = {item['id']: item['bwb'] for item in load_regulations()}
 PUBLICATION = re.compile(r'^(?:Stb\.|Stcrt\.|Kst\.)')
 USER_AGENT = 'Omgevingswet-Zoeker-NvT-inventory/1.0'
 

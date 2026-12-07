@@ -7,8 +7,6 @@ from pathlib import Path
 import json,re,xml.etree.ElementTree as ET
 
 ROOT=Path(__file__).resolve().parents[1]; SOURCE=ROOT/'data'/'source'; OUT=ROOT/'data'/'article_notes.json'; APPENDIX_INDEX=ROOT/'data'/'appendix_notes_index.json'; CATALOG=ROOT/'nvt_catalog.json'; TOC=ROOT/'data'/'nvt'/'toc.json'
-BAL_AMENDMENTS=ROOT/'data'/'article_notes_bal_amendments.json'
-REGS={'OW':('omgevingswet.xml','ow-original.html'),'BAL':('bal.xml','bal-original.html'),'BBL':('bbl.xml','bbl-original.html'),'BKL':('bkl.xml','bkl-original.html'),'OB':('ob.xml','ob-original.html'),'OR':('or.xml','or-original.html'),'IWO':('invoeringswet_omgevingswet.xml','iwo-original.html')}
 ARTICLE=re.compile(r'^Artikel\s+([0-9]+(?:\.[0-9]+)*[a-z]?)\b',re.I)
 APPENDIX=re.compile(r'^Bijlage(?:\s+([IVXLCDM]+[a-z]*))?\b',re.I)
 ARTICLE_IN_APPENDIX=re.compile(r'\bartikelen?\s+(.+?)(?:\s+van\s+(?:dit\s+)?(?:besluit|deze\s+wet)|\s*\(|$)',re.I)
@@ -69,9 +67,17 @@ def appendices(xml):
   match=ARTICLE_IN_APPENDIX.search(title);refs=ARTICLE_NUMBER.findall(match.group(1)) if match else []
   out.append((appendix_key(label),label,refs))
  return out
-def source_documents():
+def catalog_regulations():
  catalog=json.loads(CATALOG.read_text(encoding='utf8'))
- return {item['id']:next(doc for doc in item['documents'] if not doc.get('kind')) for item in catalog['regulations']}
+ regulations={};source_files=set()
+ for item in catalog['regulations']:
+  reg=item.get('id','');source_file=item.get('source_xml','');original=[doc for doc in item.get('documents',[]) if not doc.get('kind')]
+  if not reg or reg in regulations:raise RuntimeError('NvT-catalogus bevat een ontbrekende of dubbele regelingcode.')
+  if not source_file or source_file in source_files:raise RuntimeError(f'{reg}: bron-XML ontbreekt of is dubbel.')
+  if len(original)!=1:raise RuntimeError(f'{reg}: precies één oorspronkelijke NvT is verplicht.')
+  if not (SOURCE/source_file).is_file():raise RuntimeError(f'{reg}: actuele bron-XML ontbreekt: {source_file}.')
+  source_files.add(source_file);regulations[reg]={'source_xml':source_file,'original':original[0],'amendments':[doc for doc in item['documents'] if doc.get('kind')=='amendment']}
+ return regulations
 def with_anchor(url,anchor):
  return f"{url}#{anchor}" if anchor else url
 def source_key(url):
@@ -88,10 +94,14 @@ def enrich_note(note,anchors_by_source):
   item['url']=with_anchor(url,anchor);item['source_anchor']=anchor;item['source_location_status']='exact'
  else:item['source_location_status']='publication'
  return item
+
+def note_sort_key(note,priorities):
+ """Verplaats alleen expliciet gemarkeerde actuele wijzigingsbronnen."""
+ return -priorities.get(str(note.get('source','')),0)
 def main():
- all_data={};appendix_index={'regulations':{}};documents=source_documents();anchors_by_source={};toc=json.loads(TOC.read_text(encoding='utf8')) if TOC.exists() else {}
- for reg,(xml,name) in REGS.items():
-  document=documents[reg];p=Parser(reg in {'OW','OR'});p.feed((ROOT/'data'/'nvt'/name).read_text(encoding='utf8',errors='replace'));notes=p.result();anchors_by_source[source_key(document['url'])]=p.anchors
+ regulations=catalog_regulations();all_data={};appendix_index={'regulations':{}};anchors_by_source={};toc=json.loads(TOC.read_text(encoding='utf8')) if TOC.exists() else {}
+ for reg,definition in regulations.items():
+  xml,name,document=definition['source_xml'],definition['original']['file'],definition['original'];p=Parser(reg in {'OW','OR'});p.feed((ROOT/'data'/'nvt'/name).read_text(encoding='utf8',errors='replace'));notes=p.result();anchors_by_source[source_key(document['url'])]=p.anchors
   appendix_parser=Parser();appendix_parser.feed((ROOT/'data'/'nvt'/name).read_text(encoding='utf8',errors='replace'));appendix_notes=appendix_parser.result()
   article_data={n:{'label':label,'paragraph':paragraph,'source':'Oorspronkelijke nota van toelichting','notes':([{'source':'Oorspronkelijke nota van toelichting','url':with_anchor(document['url'],p.anchors.get(n,'')),'source_anchor':p.anchors.get(n,''),'source_location_status':'exact' if p.anchors.get(n,'') else 'publication','source_headings':p.headings.get(n,[]),'text':notes[n],'shared_for':[]} ] if n in notes else [])} for n,label,paragraph in articles(SOURCE/xml)}
   # Een bijlage mag alleen toelichting van een aanwijzend artikel erven als
@@ -116,15 +126,30 @@ def main():
  overlay=json.loads((ROOT/'data'/'article_notes_bal_chapter4.json').read_text(encoding='utf8'))['articles']
  for record in overlay.values():record['notes']=[enrich_note(note,anchors_by_source) for note in record.get('notes',[])]
  all_data['BAL'].update(overlay)
- # Aanvullende officiële wijzigingsnota's worden brongebonden toegevoegd; een
- # bestaande oorspronkelijke toelichting blijft zichtbaar naast de wijzigingstekst.
- if BAL_AMENDMENTS.exists():
-  amendments=json.loads(BAL_AMENDMENTS.read_text(encoding='utf8')).get('articles',{})
-  for number,notes in amendments.items():
-   record=all_data['BAL'].get(number)
-   if record is None: continue
+ # Aanvullende officiële wijzigingsnota's komen uitsluitend uit de catalogus.
+ # Een achtergebleven of ongeregistreerd bronbestand is een bouwfout: dat mag
+ # nooit stilzwijgend alsnog op de openbare NvT-pagina verschijnen.
+ for reg,definition in regulations.items():
+  amendment_file=ROOT/'data'/f'article_notes_{reg.lower()}_amendments.json'
+  expected_sources=definition['amendments']
+  if not expected_sources:
+   if amendment_file.exists():raise RuntimeError(f'{amendment_file.name}: bronbestand zonder catalogusbron.')
+   continue
+  if not amendment_file.exists():raise RuntimeError(f'{amendment_file.name}: catalogusbron is niet gebouwd.')
+  amendment_data=json.loads(amendment_file.read_text(encoding='utf8'))
+  if amendment_data.get('regulation')!=reg:raise RuntimeError(f'{amendment_file.name}: regelingcode klopt niet.')
+  if amendment_data.get('sources')!=expected_sources:raise RuntimeError(f'{amendment_file.name}: bronmanifest wijkt af van de catalogus.')
+  for number,notes in amendment_data.get('articles',{}).items():
+   record=all_data[reg].get(number)
+   if record is None:raise RuntimeError(f'{amendment_file.name}: doelartikel {number} is niet actueel.')
    present={(note.get('source'),note.get('text')) for note in record.get('notes',[])}
    record.setdefault('notes',[]).extend(note for note in notes if (note.get('source'),note.get('text')) not in present)
+  # Een bron kan expliciet als actueel worden gemarkeerd. Alleen dan komt zij
+  # boven bestaande toelichtingen te staan; alle andere pagina's blijven intact.
+  priorities={item.get('publication',''):int(item.get('display_order',0)) for item in amendment_data.get('sources',[])}
+  for record in all_data[reg].values():
+   if isinstance(record,dict) and isinstance(record.get('notes'),list) and any(priorities.get(str(note.get('source','')),0) for note in record['notes']):
+    record['notes'].sort(key=lambda note:note_sort_key(note,priorities))
  OUT.write_text(json.dumps({'regulations':all_data},ensure_ascii=False),encoding='utf8')
  APPENDIX_INDEX.write_text(json.dumps(appendix_index,ensure_ascii=False),encoding='utf8')
  print('Geschreven:',OUT);print(', '.join(f'{k}: {len(v)}' for k,v in all_data.items()))

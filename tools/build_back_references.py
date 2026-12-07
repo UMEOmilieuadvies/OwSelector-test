@@ -7,16 +7,14 @@ from collections import defaultdict
 from pathlib import Path
 
 from appendix_references import article_numbers_from_appendix_title
+from regulation_catalog import load_regulations
 
 ROOT = Path(__file__).resolve().parents[1]
 GRAPH = ROOT / "data" / "graph"
 OUTPUT = ROOT / "data" / "back_references.json"
-REGULATIONS = {
-    "BWBR0037885": "OW", "BWBR0041330": "BAL", "BWBR0041297": "BBL",
-    "BWBR0041313": "BKL", "BWBR0041278": "OB", "BWBR0045528": "OR",
-    "BWBR0043660": "IWO",
-}
-FILES = {"OW": "ow", "BAL": "bal", "BBL": "bbl", "BKL": "bkl", "OB": "ob", "OR": "or", "IWO": "iwo"}
+CATALOG = load_regulations()
+REGULATIONS = {item["bwb"]: item["id"] for item in CATALOG}
+FILES = {item["id"]: item["graph_file"] for item in CATALOG}
 TARGET_TYPES = {"article", "paragraph", "subparagraph", "chapter", "section", "appendix"}
 INTERNAL_REFERENCE_RE = re.compile(r"\b(artikel|art\.?|paragraaf|afdeling|hoofdstuk|bijlage)\s+([0-9]+(?:\.[0-9]+)*[a-z]?|[A-Z]\.[0-9]+[a-z]?|[IVXLCDM]+(?:[a-z]+)?)", re.IGNORECASE)
 REFERENCE_TYPES = {"artikel": "article", "art": "article", "paragraaf": "paragraph", "afdeling": "section", "hoofdstuk": "chapter", "bijlage": "appendix"}
@@ -87,8 +85,8 @@ def add_reference(found: dict, seen: set, target_reg: str, target_node: dict,
 def main() -> None:
     graphs: dict[str, list[dict]] = {}
     targets: dict[tuple[str, str], dict] = {}
-    for reg, stem in FILES.items():
-        path = GRAPH / f"{stem}_legal_graph.json"
+    for reg, filename in FILES.items():
+        path = GRAPH / filename
         if not path.exists():
             raise SystemExit(f"Graph ontbreekt: {path}")
         nodes = json.loads(path.read_text(encoding="utf-8")).get("nodes", [])

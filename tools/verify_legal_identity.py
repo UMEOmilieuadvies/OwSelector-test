@@ -7,10 +7,11 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+from regulation_catalog import load_regulations
 
 ROOT = Path(__file__).resolve().parents[1]
 GRAPH = ROOT / "data" / "graph"
-REGULATIONS = ("ow", "bal", "bbl", "bkl", "ob", "or", "iwo")
+REGULATIONS = [(item["id"], item["graph_file"]) for item in load_regulations()]
 LEGAL_TYPES = {"article", "chapter", "section", "paragraph", "subparagraph", "appendix", "table"}
 
 
@@ -57,13 +58,13 @@ def validate_graph(path: Path) -> list[str]:
 def main() -> int:
     failures: list[str] = []
     checked = 0
-    for stem in REGULATIONS:
-        path = GRAPH / f"{stem}_legal_graph.json"
+    for label, filename in REGULATIONS:
+        path = GRAPH / filename
         if not path.exists():
-            failures.append(f"{stem}: graph ontbreekt")
+            failures.append(f"{label}: graph ontbreekt")
             continue
         checked += 1
-        failures.extend(f"{stem}: {problem}" for problem in validate_graph(path))
+        failures.extend(f"{label}: {problem}" for problem in validate_graph(path))
     if failures:
         print("Identiteitscontrole van juridische grafen is mislukt:", file=sys.stderr)
         print(*[f"- {failure}" for failure in failures], sep="\n", file=sys.stderr)

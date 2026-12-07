@@ -19,11 +19,21 @@ assert.equal(config.storage.releaseWelcomeNeverKey,'owz_test_release_welcome_nev
 assert.match(fs.readFileSync('js/app.js','utf8'),/function favoriteCodeIsStored\(\)/,'De toepassing moet aantoonbaar maken of de herstelcode in deze browser is bewaard.');
 assert.match(fs.readFileSync('js/app.js','utf8'),/herstelcode is niet in deze browser bewaard/i,'Een niet-bewaarde herstelcode moet duidelijk worden gemeld.');
 assert.match(fs.readFileSync('js/app.js','utf8'),/Na herladen moet u hem opnieuw invoeren/,'Een tijdelijk gebruikte herstelcode moet duidelijk worden gemeld.');
-assert.equal(config.regulations.length,7,'Exact zeven regelingen moeten beschikbaar zijn.');
-assert.equal(new Set(config.regulations.map(regulation=>regulation.id)).size,7,'Regelingcodes moeten uniek zijn.');
+assert.ok(config.regulations.length>=7,'De kernset van regelingen ontbreekt.');
+assert.equal(new Set(config.regulations.map(regulation=>regulation.id)).size,config.regulations.length,'Regelingcodes moeten uniek zijn.');
 assert.ok(config.regulations.some(regulation=>regulation.id==='IWO'&&regulation.bwb==='BWBR0043660'),'De Invoeringswet Omgevingswet ontbreekt.');
 const notesCatalog=JSON.parse(fs.readFileSync('nvt_catalog.json','utf8'));
 assert.ok(notesCatalog.regulations.some(regulation=>regulation.id==='IWO'&&regulation.bwb==='BWBR0043660'),'De toelichtingscatalogus mist de Invoeringswet Omgevingswet.');
+const clientRegulations=new Map(config.regulations.map(regulation=>[regulation.id,regulation]));
+const notesRegulations=new Map(notesCatalog.regulations.map(regulation=>[regulation.id,regulation]));
+assert.deepEqual([...clientRegulations.keys()].sort(),[...notesRegulations.keys()].sort(),'App en NvT-catalogus moeten exact dezelfde regelingen bevatten.');
+for(const [id,regulation] of notesRegulations){
+  assert.equal(clientRegulations.get(id).bwb,regulation.bwb,`${id}: app en NvT-catalogus hebben verschillende BWB-identiteiten.`);
+  assert.ok(typeof regulation.source_xml==='string'&&regulation.source_xml.endsWith('.xml'),`${id}: NvT-catalogus mist de actuele bron-XML.`);
+  assert.equal(clientRegulations.get(id).file,regulation.graph_file,`${id}: app en bronbouw hebben verschillende grafiekbestanden.`);
+  assert.ok(typeof regulation.graph_file==='string'&&regulation.graph_file.endsWith('_legal_graph.json'),`${id}: NvT-catalogus mist het juridische grafiekbestand.`);
+  assert.ok(fs.existsSync(`data/source/${regulation.source_xml}`),`${id}: actuele NvT-bron-XML ontbreekt.`);
+}
 const source=fs.readFileSync('js/app.js','utf8');
 assert.ok(!source.includes('pqpsajcjydvagrfxfeye'),'Productie-Supabase mag niet in de testcode voorkomen.');
 assert.ok(!source.includes("const VERSION='"),'Versie hoort alleen in app-config.js te staan.');
@@ -98,7 +108,7 @@ assert.ok(fs.existsSync('tools/build_article_notes_all.py'),'De bouwer voor bijl
 assert.match(fs.readFileSync('tools/build_article_notes_all.py','utf8'),/source_location_status/,'De NvT-bouwer moet de status van de officiële vindplaats vastleggen.');
 assert.match(fs.readFileSync('tools/build_article_notes_all.py','utf8'),/allow_linked_appendix_notes/,'Een bijlage mag alleen afgeleide toelichting krijgen met een aantoonbare officiële NvT-inhoudsopgave.');
 assert.match(fs.readFileSync('tools/build_article_notes_all.py','utf8'),/if allow_linked_appendix_notes else ''/,'Een onbetrouwbare bijlagekop mag niet als directe toelichting worden gepubliceerd.');
-assert.match(fs.readFileSync('tools/build_bal_amendment_links.py','utf8'),/source_anchor/,'Wijzigingsnota\'s moeten een exact officieel bronanker kunnen bewaren.');
+assert.match(fs.readFileSync('tools/build_amendment_links.py','utf8'),/source_anchor/,'Wijzigingsnota\'s moeten een exact officieel bronanker kunnen bewaren.');
 assert.match(fs.readFileSync('js/article-notes.js','utf8'),/Open de officiële vindplaats/,'De NvT-pagina moet onderscheid maken tussen een vindplaats en een hele publicatie.');
 assert.ok(fs.existsSync('tests/verify_appendix_notes.py'),'De broncontrole voor bijlagetoelichtingen ontbreekt.');
 assert.match(source,/function renderAppendixNotesAction\(a\)/,'Bijlagen moeten een toelichtingsactie kunnen tonen.');

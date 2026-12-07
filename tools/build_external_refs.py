@@ -8,11 +8,13 @@ from datetime import date
 from pathlib import Path
 import xml.etree.ElementTree as ET
 from eu_references import EU_INSTRUMENTS, eu_url
+from regulation_catalog import load_regulations
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "data" / "source"
 OUTPUT = ROOT / "data" / "external_refs.json"
-FILES = ("omgevingswet.xml", "bal.xml", "bbl.xml", "bkl.xml", "ob.xml", "or.xml", "invoeringswet_omgevingswet.xml")
+REGULATIONS = load_regulations()
+FILES = tuple(item["source_xml"] for item in REGULATIONS)
 KNOWN_TITLES = {
     "BWBR0037885": "Omgevingswet",
     "BWBR0041330": "Besluit activiteiten leefomgeving",
@@ -23,6 +25,7 @@ KNOWN_TITLES = {
     "BWBR0043660": "Invoeringswet Omgevingswet",
     "BWBR0004471": "Monumentenwet 1988",
 }
+KNOWN_TITLES.update({item["bwb"]: item["name"] for item in REGULATIONS if item["bwb"] not in KNOWN_TITLES})
 
 
 def local(tag: str) -> str:

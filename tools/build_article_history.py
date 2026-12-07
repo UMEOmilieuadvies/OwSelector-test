@@ -19,21 +19,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import URLError, HTTPError
 from urllib.request import Request, urlopen
+from regulation_catalog import load_regulations
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 GRAPH = DATA / "graph"
 OUT = DATA / "article_history.json"
 VERSION_FILE = DATA / "regulation_versions.json"
-REGS = {
-    "OW": ("BWBR0037885", "ow_legal_graph.json"),
-    "BAL": ("BWBR0041330", "bal_legal_graph.json"),
-    "BBL": ("BWBR0041297", "bbl_legal_graph.json"),
-    "BKL": ("BWBR0041313", "bkl_legal_graph.json"),
-    "OB": ("BWBR0041278", "ob_legal_graph.json"),
-    "OR": ("BWBR0045528", "or_legal_graph.json"),
-    "IWO": ("BWBR0043660", "iwo_legal_graph.json"),
-}
+REGS = {item["id"]: (item["bwb"], item["graph_file"]) for item in load_regulations()}
 USER_AGENT = "Omgevingswet-Zoeker-history/1.0 (public statutory metadata index)"
 _request_lock = threading.Lock()
 _last_request = 0.0

@@ -1,12 +1,12 @@
 {
-  "version": "1.11-test",
+  "version": "1.12-test",
   "kind": "functioneel",
-  "released_at": "2026-12-05",
+  "released_at": "2026-12-07",
   "user_notes": [
-    "De wijzigingshistorie is nu per regeling gegroepeerd; binnen iedere regeling staat de nieuwste officiële publicatie bovenaan."
+    "De toelichting bij de actuele BAL-regels voor graven in bodem verwijst nu naar de officiële wijzigingsnota van 2026."
   ],
   "technical_notes": [
-    "De browser-smoketest wacht na een regelingwissel voortaan op de zichtbare eindtoestand voordat een zoekopdracht wordt uitgevoerd."
+    "Wijzigingsnota's worden alleen gepubliceerd na een unieke officiële bronpassage, expliciete juridische scope en regressiecontrole. Oude of niet-geregistreerde bronbestanden laten de bouw voortaan stoppen. Bronophaal, grafiekbouw en NvT gebruiken dezelfde regelingcatalogus."
   ],
   "resolved_comment_ids": []
 }
