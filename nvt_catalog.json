@@ -163,6 +163,96 @@
       "bwb": "BWBR0043660",
       "source_xml": "invoeringswet_omgevingswet.xml",
       "graph_file": "iwo_legal_graph.json"
+    },
+    {
+      "id": "IBO",
+      "short": "Invoeringsbesluit Omgevingswet",
+      "name": "Invoeringsbesluit Omgevingswet (IBO)",
+      "documents": [
+        {
+          "title": "Nota van toelichting bij het Invoeringsbesluit Omgevingswet",
+          "publication": "Staatsblad 2020, 400",
+          "date": "2020",
+          "description": "Toelichting bij de oorspronkelijke vaststelling.",
+          "url": "https://zoek.officielebekendmakingen.nl/stb-2020-400.html",
+          "file": "ibo-original.html"
+        }
+      ],
+      "bwb": "BWBR0044923",
+      "source_xml": "invoeringsbesluit_omgevingswet.xml",
+      "graph_file": "ibo_legal_graph.json"
+    },
+    {
+      "id": "IRO",
+      "short": "Invoeringsregeling Omgevingswet",
+      "name": "Invoeringsregeling Omgevingswet (IRO)",
+      "documents": [
+        {
+          "title": "Toelichting bij de Invoeringsregeling Omgevingswet",
+          "publication": "Staatscourant 2020, 64380",
+          "date": "2020",
+          "description": "Toelichting bij de oorspronkelijke vaststelling.",
+          "url": "https://zoek.officielebekendmakingen.nl/stcrt-2020-64380.html",
+          "file": "iro-original.html"
+        }
+      ],
+      "bwb": "BWBR0044722",
+      "source_xml": "invoeringsregeling_omgevingswet.xml",
+      "graph_file": "iro_legal_graph.json"
+    },
+    {
+      "id": "BBK",
+      "short": "Besluit bodemkwaliteit",
+      "name": "Besluit bodemkwaliteit (Bbk)",
+      "documents": [
+        {
+          "title": "Nota van toelichting bij het Besluit bodemkwaliteit",
+          "publication": "Staatsblad 2007, 469",
+          "date": "2007",
+          "description": "Toelichting bij de oorspronkelijke vaststelling.",
+          "url": "https://zoek.officielebekendmakingen.nl/stb-2007-469.html",
+          "file": "bbk-original.html"
+        }
+      ],
+      "bwb": "BWBR0022929",
+      "source_xml": "besluit_bodemkwaliteit.xml",
+      "graph_file": "bbk_legal_graph.json"
+    },
+    {
+      "id": "RBK",
+      "short": "Regeling bodemkwaliteit 2022",
+      "name": "Regeling bodemkwaliteit 2022 (Rbk 2022)",
+      "documents": [
+        {
+          "title": "Toelichting bij de Regeling bodemkwaliteit 2022",
+          "publication": "Staatscourant 2023, 1338",
+          "date": "2023",
+          "description": "Toelichting bij de oorspronkelijke vaststelling.",
+          "url": "https://zoek.officielebekendmakingen.nl/stcrt-2023-1338.html",
+          "file": "rbk-original.html"
+        }
+      ],
+      "bwb": "BWBR0047808",
+      "source_xml": "regeling_bodemkwaliteit_2022.xml",
+      "graph_file": "rbk_legal_graph.json"
+    },
+    {
+      "id": "RBRG",
+      "short": "Regeling beoordeling reinigbaarheid grond",
+      "name": "Regeling beoordeling reinigbaarheid grond (Rbrg)",
+      "documents": [
+        {
+          "title": "Toelichting bij de Regeling beoordeling reinigbaarheid grond",
+          "publication": "Staatscourant 2006, 145",
+          "date": "2006",
+          "description": "Toelichting bij de oorspronkelijke vaststelling.",
+          "url": "https://zoek.officielebekendmakingen.nl/stcrt-2006-145-p15-SC76076.html",
+          "file": "rbrg-original.html"
+        }
+      ],
+      "bwb": "BWBR0020104",
+      "source_xml": "regeling_beoordeling_reinigbaarheid_grond.xml",
+      "graph_file": "rbrg_legal_graph.json"
     }
   ]
 }

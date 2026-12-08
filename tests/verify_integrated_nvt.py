@@ -2,12 +2,16 @@
 """Controleer de structuur van de samengestelde NVT-gegevens."""
 from pathlib import Path
 import json
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+from regulation_catalog import load_regulations
 BASE = ROOT / 'data' / 'nvt'
 index = json.loads((BASE / 'integrated_index.json').read_text(encoding='utf-8'))
 assert index['schema'] == 1
-assert len(index['regulations']) == 7
+expected_ids = [regulation['id'] for regulation in load_regulations()]
+assert [regulation['id'] for regulation in index['regulations']] == expected_ids
 for regulation in index['regulations']:
     data = json.loads((BASE / 'integrated' / regulation['file']).read_text(encoding='utf-8'))
     assert data['regulation']['id'] == regulation['id']

@@ -8,6 +8,18 @@ if (!expectedVersion) throw new Error('EXPECTED_VERSION ontbreekt.');
 const attempts = 5;
 const delayMs = 15000;
 async function dismissReleaseWelcome(page) {
+  // De historiecontrole laadt asynchroon. Wacht kort zodat een eventuele
+  // gebruikersmelding zichtbaar wordt en controleer die vóór elke invoer.
+  await page.waitForTimeout(500);
+  const regulationUpdate = page.locator('#regulationUpdateModal[open]');
+  if (await regulationUpdate.isVisible().catch(() => false)) {
+    const changes = await regulationUpdate.locator('#regulationUpdateChanges').innerText();
+    if (!changes.includes('Officiële wijzigingen')) {
+      throw new Error('De melding over nieuwe regels bevat geen officiële wijzigingsinformatie.');
+    }
+    await regulationUpdate.locator('button[value="ok"]').click();
+    await regulationUpdate.waitFor({ state: 'hidden', timeout: 10000 });
+  }
   const dialog = page.locator('#releaseWelcomeModal[open]');
   if (await dialog.isVisible().catch(() => false)) {
     await page.locator('#continueReleaseWelcome').click();
@@ -71,10 +83,21 @@ async function runAttempt(browser, attempt) {
         && input?.placeholder === `Zoek in ${configured.name}…`
         && status?.textContent === `Startregeling: ${configured.name}.`;
     }, target.regulation, { timeout: 30000 });
+    await dismissReleaseWelcome(page);
     await page.locator('#searchInput').fill(target.article);
+    await page.waitForFunction(query => {
+      const input = document.getElementById('searchInput');
+      return input?.value === query && !input.disabled;
+    }, target.article, { timeout: 10000 });
     // Enter is dezelfde toegankelijke gebruikershandeling als die van de gebruiker.
-    // De regelingwissel zelf is hierboven op een zichtbare eindtoestand gecontroleerd.
+    // De test accepteert geen knop- of programmatiche omweg.
+    await page.locator('#searchInput').focus();
     await page.locator('#searchInput').press('Enter');
+    await page.waitForFunction(({ regulation, article }) => {
+      const result = document.querySelector(`.searchResult[data-result-type="article"][data-article-result="${regulation}:${article}"]`);
+      const status = document.getElementById('status')?.textContent || '';
+      return Boolean(result) && status.includes(article);
+    }, target, { timeout: 30000 });
     const articleResult = page.locator(`.searchResult[data-result-type="article"][data-article-result="${target.regulation}:${target.article}"]`).first();
     await articleResult.waitFor({ timeout: 30000 });
     await articleResult.click();

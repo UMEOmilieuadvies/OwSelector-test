@@ -15,6 +15,7 @@ OUT = SOURCE / 'integrated'
 INDEX = SOURCE / 'integrated_index.json'
 SPACE = re.compile(r'\s+')
 ARTICLE = re.compile(r'^(?:artikel|artikelen)\s+([0-9]+(?:\.[0-9]+)*[a-z]?)', re.I)
+ARTICLE_SECTION = re.compile(r'^(?:[ivxlcdm]+\.|\d+\.)\s*artikelen?\b', re.I)
 
 
 def clean(value: str) -> str:
@@ -28,6 +29,7 @@ class OfficialNoteParser(HTMLParser):
         self.events: list[dict] = []
         self.tag: str | None = None
         self.level = 0
+        self.event_type = 'text'
         self.parts: list[str] = []
         self.anchor = ''
         self.pending_anchor = ''
@@ -36,9 +38,11 @@ class OfficialNoteParser(HTMLParser):
         attributes = dict(attrs)
         if attributes.get('id') or attributes.get('name'):
             self.pending_anchor = attributes.get('id') or attributes.get('name') or ''
+        is_legacy_heading = tag == 'p' and 'tussenkop' in attributes.get('class', '').split()
         if tag in {'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li'}:
             self.tag = tag
             self.level = int(tag[1]) if tag.startswith('h') else 0
+            self.event_type = 'heading' if tag.startswith('h') or is_legacy_heading else 'text'
             self.parts = []
             self.anchor = attributes.get('id') or attributes.get('name') or self.pending_anchor
 
@@ -52,12 +56,13 @@ class OfficialNoteParser(HTMLParser):
         text = clean(''.join(self.parts))
         if text:
             self.events.append({
-                'type': 'heading' if tag.startswith('h') else 'text',
+                'type': self.event_type,
                 'level': self.level,
                 'anchor': self.anchor,
                 'text': text,
             })
         self.tag = None
+        self.event_type = 'text'
         self.parts = []
 
 
@@ -88,7 +93,10 @@ def sections_for_document(raw: bytes, document: dict) -> list[dict]:
             continue
         if event['type'] == 'heading':
             flush()
-            if 'artikelsgewijze' in lowered or 'artikelsgewijs' in lowered or 'toelichting op de artikelen' in lowered or lowered.startswith('ii. de artikelen'):
+            if ('artikelsgewijze' in lowered or 'artikelsgewijs' in lowered
+                    or 'toelichting op de artikelen' in lowered
+                    or lowered.startswith('ii. de artikelen')
+                    or ARTICLE_SECTION.match(text)):
                 article_mode = True
             sequence += 1
             article = ARTICLE.match(text)

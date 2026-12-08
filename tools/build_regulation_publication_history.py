@@ -31,12 +31,45 @@ REGULATIONS = {
     "OB": ("Omgevingsbesluit (OB)", "AMvB", "Omgevingsbesluit"),
     "OR": ("Omgevingsregeling (OR)", "regeling", "Omgevingsregeling"),
     "IWO": ("Invoeringswet Omgevingswet", "wet", "Invoeringswet Omgevingswet"),
+    "IBO": ("Invoeringsbesluit Omgevingswet (IBO)", "AMvB", "Invoeringsbesluit Omgevingswet"),
+    "IRO": ("Invoeringsregeling Omgevingswet (IRO)", "regeling", "Invoeringsregeling Omgevingswet"),
+    "BBK": ("Besluit bodemkwaliteit (Bbk)", "AMvB", "Besluit bodemkwaliteit"),
+    "RBK": ("Regeling bodemkwaliteit 2022 (Rbk 2022)", "regeling", "Regeling bodemkwaliteit 2022"),
+    "RBRG": ("Regeling beoordeling reinigbaarheid grond (Rbrg)", "regeling", "Regeling beoordeling reinigbaarheid grond"),
 }
 REGULATION_TITLES = {key: value[2] for key, value in REGULATIONS.items()}
 ENTRY_DECREE, ENTRY_DATE = "stb-2023-113", "2024-01-01"
 FOUNDING_SOURCES = {
     "stb-2016-156": "OW", "stb-2018-293": "BAL", "stb-2018-291": "BBL",
     "stb-2018-292": "BKL", "stb-2018-290": "OB", "stb-2020-172": "IWO",
+    "stb-2020-400": "IBO", "stcrt-2020-64380": "IRO", "stb-2007-469": "BBK",
+    "stcrt-2023-1338": "RBK", "stcrt-2006-145": "RBRG",
+}
+# Bronnen die door de historische catalogus niet altijd onder hun moderne
+# regelingtype worden geïndexeerd. Deze gegevens zijn gecontroleerd tegen de
+# officiële vindplaats en houden de basisregel ook zichtbaar wanneer de SRU
+# voor een oude Staatscourant-publicatie geen record teruggeeft.
+FOUNDING_RECORDS = {
+    "IBO": {
+        "source": "stb-2020-400", "published_date": "2020-10-28", "effective_date": "2024-01-01",
+        "subject": "Besluit van 16 september 2020 tot aanvulling en wijziging van de Omgevingswetregelgeving (Invoeringsbesluit Omgevingswet)",
+    },
+    "IRO": {
+        "source": "stcrt-2020-64380", "published_date": "2020-12-03", "effective_date": "2024-01-01",
+        "subject": "Regeling van 1 december 2020 tot aanvulling en wijziging van de Omgevingsregeling (Invoeringsregeling Omgevingswet)",
+    },
+    "BBK": {
+        "source": "stb-2007-469", "published_date": "2007-12-03", "effective_date": "2008-01-01",
+        "subject": "Besluit van 22 november 2007, houdende regels inzake de kwaliteit van de bodem (Besluit bodemkwaliteit)",
+    },
+    "RBK": {
+        "source": "stcrt-2023-1338", "published_date": "2023-01-19", "effective_date": "2024-01-01",
+        "subject": "Regeling van 18 november 2022, houdende vaststelling van de Regeling bodemkwaliteit 2022",
+    },
+    "RBRG": {
+        "source": "stcrt-2006-145-p15-SC76076", "published_date": "2006-07-28", "effective_date": "2006-07-30",
+        "subject": "Regeling van 12 juli 2006, houdende Regeling beoordeling reinigbaarheid van grond",
+    },
 }
 MONTHS = {
     "januari": 1, "februari": 2, "maart": 3, "april": 4, "mei": 5,
@@ -189,6 +222,15 @@ def main() -> None:
     if ENTRY_DECREE not in candidates:
         for item in sru_records(f'dt.identifier="{ENTRY_DECREE}"'):
             candidates[item["identifier"]] = item
+    for reg_id, founding in FOUNDING_RECORDS.items():
+        identifier = founding["source"].lower()
+        candidates.setdefault(identifier, {
+            "identifier": identifier,
+            "title": founding["subject"],
+            "published_date": founding["published_date"],
+            "odt_url": "",
+            "document_url": OFFICIAL.format(identifier=identifier),
+        })
     print(f"Regelinghistorie: {len(candidates)} officiële kandidaatpublicaties controleren...", flush=True)
 
     entries: dict[str, list[dict[str, str]]] = {key: [] for key in REGULATIONS}
@@ -258,6 +300,27 @@ def main() -> None:
                 }
                 item["id"] = record_key(item)
                 entries[reg_id].append(item)
+
+    # Vul voor de nieuw toegevoegde regelingen altijd de gecontroleerde
+    # oorspronkelijke publicatie aan. Dit voorkomt dat een oude bronvariant
+    # of een eerder gecachte koppeling de historie per regeling leeg laat.
+    for reg_id, founding in FOUNDING_RECORDS.items():
+        source = founding["source"].upper()
+        if any(item.get("source") == source for item in entries[reg_id]):
+            continue
+        item = {
+            "regulation": reg_id,
+            "regulation_name": REGULATIONS[reg_id][0],
+            "subject": founding["subject"],
+            "summary": "",
+            "published_date": founding["published_date"],
+            "effective_date": founding["effective_date"],
+            "source": source,
+            "source_url": OFFICIAL.format(identifier=founding["source"]),
+            "effective_source": source,
+        }
+        item["id"] = record_key(item)
+        entries[reg_id].append(item)
 
     for reg_id in entries:
         entries[reg_id] = sorted({item["id"]: item for item in entries[reg_id]}.values(), key=lambda item: (item["effective_date"], item["published_date"], item["source"]), reverse=True)

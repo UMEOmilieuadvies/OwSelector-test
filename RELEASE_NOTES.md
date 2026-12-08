@@ -1,3 +1,17 @@
+## 1.13-test — uitbreiding regelingcatalogus
+
+**Grote wijziging.**
+
+**Voor gebruikers**
+
+- Vijf aanvullende regelingen zijn nu doorzoekbaar: het Invoeringsbesluit en de Invoeringsregeling Omgevingswet, het Besluit bodemkwaliteit, de Regeling bodemkwaliteit 2022 en de Regeling beoordeling reinigbaarheid grond.
+- De artikelsgewijze toelichting van deze regelingen wordt uit de officiële bron opgebouwd en gecontroleerd.
+
+**Technisch beheer**
+
+- Bronophaal, grafiekbouw, wijzigingshistorie en NvT gebruiken dezelfde regelingcatalogus. Oudere officiële NvT-opmaak wordt herkend en dubbele juridische sleutels worden binnen hun juridische context gecontroleerd.
+- De verplichte browser-smoketest controleert en sluit de melding over nieuwe regels via de zichtbare OK-knop voordat de echte zoekhandeling met Enter wordt beproefd.
+
 ## 1.12a-test — actuele toelichting graven in bodem
 
 **Functionele verbetering.**

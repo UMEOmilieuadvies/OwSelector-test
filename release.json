@@ -1,12 +1,14 @@
 {
-  "version": "1.12a-test",
-  "kind": "functioneel",
-  "released_at": "2026-12-07",
+  "version": "1.13-test",
+  "kind": "groot",
+  "released_at": "2026-12-08",
   "user_notes": [
-    "De toelichting bij de actuele BAL-regels voor graven in bodem verwijst nu naar de officiële wijzigingsnota van 2026."
+    "Vijf aanvullende regelingen zijn nu doorzoekbaar: het Invoeringsbesluit en de Invoeringsregeling Omgevingswet, het Besluit bodemkwaliteit, de Regeling bodemkwaliteit 2022 en de Regeling beoordeling reinigbaarheid grond.",
+    "De artikelsgewijze toelichting van deze regelingen wordt uit de officiële bron opgebouwd en gecontroleerd."
   ],
   "technical_notes": [
-    "Wijzigingsnota's worden alleen gepubliceerd na een unieke officiële bronpassage, expliciete juridische scope en regressiecontrole. Oude of niet-geregistreerde bronbestanden laten de bouw voortaan stoppen. Bronophaal, grafiekbouw en NvT gebruiken dezelfde regelingcatalogus. Herstel: de vroege clientcontrole verwacht geen bronbestanden die pas later in de workflow worden opgehaald."
+    "Bronophaal, grafiekbouw, wijzigingshistorie en NvT gebruiken dezelfde regelingcatalogus. Oudere officiële NvT-opmaak wordt herkend en dubbele juridische sleutels worden binnen hun juridische context gecontroleerd.",
+    "De verplichte browser-smoketest controleert en sluit de melding over nieuwe regels via de zichtbare OK-knop voordat de echte zoekhandeling met Enter wordt beproefd."
   ],
   "resolved_comment_ids": []
 }

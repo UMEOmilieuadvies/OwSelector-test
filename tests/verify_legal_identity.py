@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "tools" / "verify_legal_identity.py"
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+SCRIPT = ROOT / "tools" / "verify_legal_identity.py"
 SPEC = importlib.util.spec_from_file_location("verify_legal_identity", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
@@ -33,6 +36,17 @@ assert any("dubbele juridische sleutel" in item for item in problems([
 assert any("dubbele juridische sleutel" in item for item in problems([
     {"id": "a", "type": "paragraph", "number": "1.2"},
     {"id": "b", "type": "subparagraph", "number": "1.2"},
+]))
+assert not any("dubbele juridische sleutel" in item for item in problems([
+    {"id": "chapter-a", "type": "chapter", "number": "1"},
+    {"id": "section-a", "type": "section", "number": "1", "parent": "chapter-a"},
+    {"id": "chapter-b", "type": "chapter", "number": "2"},
+    {"id": "section-b", "type": "section", "number": "1", "parent": "chapter-b"},
+]))
+assert any("dubbele juridische sleutel" in item for item in problems([
+    {"id": "chapter", "type": "chapter", "number": "1"},
+    {"id": "section-a", "type": "section", "number": "1", "parent": "chapter"},
+    {"id": "section-b", "type": "section", "number": "1", "parent": "chapter"},
 ]))
 assert any("dubbelzinnige tabelverwijzing" in item for item in problems(
     [{"id": "a", "type": "article", "number": "1.2"}],

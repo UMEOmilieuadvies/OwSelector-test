@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GRAPH = ROOT / "data" / "graph"
 REGULATIONS = [(item["id"], item["graph_file"]) for item in load_regulations()]
 LEGAL_TYPES = {"article", "chapter", "section", "paragraph", "subparagraph", "appendix", "table"}
+SCOPED_TYPES = {"section", "paragraph", "table"}
 
 
 def number(value: object) -> str:
@@ -24,12 +25,36 @@ def legal_type(node: dict) -> str:
     return "paragraph" if node.get("type") == "subparagraph" else str(node.get("type") or "")
 
 
+def scope(node: dict, by_id: dict[str, dict]) -> str:
+    """Geef de juridische ouderstructuur voor herbruikbare nummeringen.
+
+    Afdelingen, paragrafen en tabellen mogen in een andere afdeling, hoofdstuk
+    of bijlage opnieuw bij 1 beginnen. Alleen dezelfde nummering binnen
+    dezelfde juridische ouderstructuur is dubbelzinnig.
+    """
+    parts: list[str] = []
+    parent_id = str(node.get("parent") or "").strip()
+    seen: set[str] = set()
+    while parent_id and parent_id not in seen:
+        seen.add(parent_id)
+        parent = by_id.get(parent_id)
+        if not parent:
+            break
+        kind = legal_type(parent)
+        no = number(parent.get("number_display") or parent.get("number"))
+        if kind in LEGAL_TYPES and no:
+            parts.append(f"{kind}:{no}")
+        parent_id = str(parent.get("parent") or "").strip()
+    return "/".join(reversed(parts))
+
+
 def validate_graph(path: Path) -> list[str]:
     graph = json.loads(path.read_text(encoding="utf-8"))
     nodes = graph.get("nodes") or []
     problems: list[str] = []
     ids: dict[str, int] = {}
-    keys: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    by_id = {str(node.get("id") or "").strip(): node for node in nodes if str(node.get("id") or "").strip()}
+    keys: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
     for position, node in enumerate(nodes):
         node_id = str(node.get("id") or "").strip()
         if not node_id:
@@ -41,11 +66,13 @@ def validate_graph(path: Path) -> list[str]:
         kind = legal_type(node)
         no = number(node.get("number_display") or node.get("number"))
         if kind in LEGAL_TYPES and no:
-            keys[(kind, no)].append(node)
-    for (kind, no), entries in sorted(keys.items()):
+            node_scope = scope(node, by_id) if kind in SCOPED_TYPES else ""
+            keys[(kind, no, node_scope)].append(node)
+    for (kind, no, node_scope), entries in sorted(keys.items()):
         if len(entries) > 1:
             labels = ", ".join(str(item.get("id") or "?") for item in entries)
-            problems.append(f"dubbele juridische sleutel {kind}:{no} ({labels})")
+            qualifier = f" binnen {node_scope}" if node_scope else ""
+            problems.append(f"dubbele juridische sleutel {kind}:{no}{qualifier} ({labels})")
     for issue in graph.get("validation_issues") or []:
         if str(issue.get("kind") or "") == "ambiguous_table_reference":
             problems.append(
