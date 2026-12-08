@@ -36,6 +36,15 @@ assert "REGS=" not in (TOOLS / "download_illustrations.py").read_text(encoding="
 assert set(build_regulation_publication_history.REGULATIONS) == ids, (
     "De publicatiehistorie moet voor elke nieuwe catalogusregeling expliciet worden ingericht."
 )
+runtime_source = (TOOLS / "verify_runtime.py").read_text(encoding="utf-8")
+assert "load_regulations" in runtime_source and "expected=['ow'" not in runtime_source, (
+    "De runtimecontrole moet alle catalogusgrafen controleren, zonder vaste zeven-regelingenlijst."
+)
+history_page = (ROOT / "regelgeving-historie.html").read_text(encoding="utf-8")
+history_ui = (ROOT / "js" / "regulation-publication-history.js").read_text(encoding="utf-8")
+assert "js/app-config.js" in history_page and "OWZ_CONFIG?.regulations" in history_ui, (
+    "De geschiedenisinterface moet alle catalogusregelingen in de centrale volgorde tonen."
+)
 for item in catalog:
     assert (ROOT / "data" / "source" / item["source_xml"]).is_file(), f"{item['id']}: actuele XML ontbreekt."
     assert (ROOT / "data" / "graph" / item["graph_file"]).is_file(), f"{item['id']}: juridische grafiek ontbreekt."

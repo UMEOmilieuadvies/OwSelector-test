@@ -2,7 +2,7 @@
 
 (() => {
   const content = document.getElementById('regulationHistoryContent');
-  const regulationOrder = ['OW', 'BAL', 'BBL', 'BKL', 'OB', 'OR', 'IWO'];
+  const regulationOrder = (globalThis.OWZ_CONFIG?.regulations || []).map(regulation => regulation.id);
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);

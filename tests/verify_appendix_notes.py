@@ -3,13 +3,16 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from regulation_catalog import load_regulations
 records = json.loads((ROOT / "data" / "article_notes.json").read_text(encoding="utf-8"))["regulations"]
 index = json.loads((ROOT / "data" / "appendix_notes_index.json").read_text(encoding="utf-8"))["regulations"]
 
-for regulation in ("OW", "BAL", "BBL", "BKL", "OB", "OR", "IWO"):
+for regulation in (item["id"] for item in load_regulations()):
     assert regulation in records, f"{regulation} ontbreekt in de toelichtingsgegevens."
     assert regulation in index, f"{regulation} ontbreekt in de bijlage-index."
     appendices = records[regulation].get("appendices", {})

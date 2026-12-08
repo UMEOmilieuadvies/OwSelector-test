@@ -85,23 +85,21 @@ jobs:
             --output previous_article_history.json || true
           if test -s previous_article_history.json && python tests/verify_article_history_cache.py \
             --history previous_article_history.json \
-            --regulation BAL \
-            --paragraph 4.119 \
-            --expect-change 4.1219; then
+            --all-current-articles; then
             cp previous_article_history.json data/article_history.json
           else
             echo "Geen bruikbare gepubliceerde artikelhistorie; gebruik gecontroleerde basisset uit de checkout."
           fi
       - name: Verify and build article history from official texts
         run: |
-          # Het wijzigingenoverzicht van één artikel kan verouderd of leeg zijn.
-          # Vergelijk daarom de officiële, versiegebonden artikelteksten zelf.
+          # Vergelijk éénmalig alle officiële regelingversies in de basisset.
+          # Daarna controleert deze stap uitsluitend de versiecatalogus en haalt
+          # alleen een volledige regelingtekst op als er een nieuwe versie is.
           # De schrijver vervangt nooit records na een mislukte broncontrole.
           set +e
           python tools/verify_article_history_snapshots.py \
-            --regulation BAL \
-            --paragraph 4.119 \
-            --expect-change 4.1219 \
+            --all-current-articles \
+            --incremental \
             --write-history
           status=$?
           set -e
@@ -114,9 +112,7 @@ jobs:
           echo "::warning::Officiële artikelbron tijdelijk onbereikbaar; gebruik uitsluitend de volledige geverifieerde historie uit de checkout."
           python tests/verify_article_history_cache.py \
             --history data/article_history.json \
-            --regulation BAL \
-            --paragraph 4.119 \
-            --expect-change 4.1219
+            --all-current-articles
       - name: Retrieve previous regulation publication history
         run: |
           curl --fail --silent --show-error \
@@ -130,6 +126,7 @@ jobs:
           python tests/verify_article_nvt_history_separation.py
           python tests/verify_article_history_snapshot_contract.py
           python tests/verify_article_history_source_fallback.py
+          python tests/verify_article_history_full_coverage.py
           node tests/verify_verified_article_history.mjs
           python tests/verify_iwo_identity.py
           python tests/verify_appendix_back_references.py

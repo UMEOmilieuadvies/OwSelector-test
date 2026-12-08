@@ -69,8 +69,8 @@ source_moments = {identifier for _, identifier, _ in fragments}
 assert len(fragments) > len(source_moments), "De proef moet aantonen dat meerdere NvT-fragmenten één bronmoment kunnen vormen."
 history_builder = (ROOT / "tools" / "verify_article_history_snapshots.py").read_text(encoding="utf-8")
 assert "article_notes" not in history_builder, "Artikelhistorie mag haar wijzigingsteller niet uit NvT-fragmenten afleiden."
-assert "/regeling-versies?" in history_builder and "/afdrukken" in history_builder, (
-    "Artikelhistorie moet officiële artikelversies en officiële artikelteksten vergelijken."
+assert "/regeling-versies?" in history_builder and "regulation_snapshot" in history_builder, (
+    "Artikelhistorie moet officiële regelingversies en officiële artikelteksten vergelijken."
 )
 
 print(

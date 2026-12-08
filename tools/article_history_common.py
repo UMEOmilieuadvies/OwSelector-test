@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from xml.etree import ElementTree as ET
 
 
 def clean(value: str) -> str:
@@ -39,6 +40,34 @@ def article_numbers_in_paragraph(graph: dict, paragraph: str) -> set[str]:
             visit(str(child))
 
     visit(roots[0])
+    return found
+
+
+def not_yet_in_force_articles(source_xml: Path) -> dict[str, dict[str, str]]:
+    """Lees uitsluitend officieel aangekondigde, nog niet geldende artikelen.
+
+    De juridische bron kan zulke artikelen al in de XML bevatten terwijl
+    Wetten.nl voor de actuele versie nog geen artikelblok publiceert. Ze zijn
+    daarom geen ontbrekende historie en mogen niet als actuele, gecontroleerde
+    tekst worden gepresenteerd.
+    """
+    root = ET.parse(source_xml).getroot()
+    found: dict[str, dict[str, str]] = {}
+    for element in root.iter():
+        if not element.tag.endswith("artikel") or element.attrib.get("status") != "nogniet":
+            continue
+        label = clean(element.attrib.get("label", ""))
+        match = re.fullmatch(r"Artikel\s+([0-9][0-9a-z]*(?:\.[0-9a-z]+)*)", label, re.I)
+        if not match:
+            continue
+        number = match.group(1).lower()
+        found[number] = {
+            "article": number,
+            "official_publication": clean(element.attrib.get("bron", "")),
+            "publication_date": clean(element.attrib.get("publicatie_bron", "")),
+            "effective_date": clean(element.attrib.get("inwerking", "")),
+            "source_route": clean(element.attrib.get("bwb-ng-variabel-deel", "")).lstrip("/"),
+        }
     return found
 
 

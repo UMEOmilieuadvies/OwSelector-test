@@ -42,7 +42,7 @@ assert.ok(fs.existsSync(path.join(siteDir,'js','article-notes.js')),'De bedienin
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_notes_bal_chapter4.json')),'De toelichtingsgegevens ontbreken in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_history.json')),'De geverifieerde artikelhistorie ontbreekt in de publicatiebundel.');
 const articleHistory=JSON.parse(fs.readFileSync(path.join(siteDir,'data','article_history.json'),'utf8'));
-assert.equal(articleHistory.schema_version,2,'De publicatiebundel bevat geen geverifieerde artikelhistorie volgens schema 2.');
+assert.ok([2,3].includes(articleHistory.schema_version),'De publicatiebundel bevat geen geverifieerde artikelhistorie volgens een ondersteund schema.');
 for(const [key,record] of Object.entries(articleHistory.articles||{})){
   assert.equal(record?.verification,'official_text_comparison',`${key}: alleen een officiële tekstvergelijking mag als artikelhistorie worden gepubliceerd.`);
   assert.equal(record?.modification_count,record?.entries?.length,`${key}: teller en geverifieerde bronmomenten lopen uiteen.`);

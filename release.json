@@ -1,10 +1,11 @@
 {
-  "version": "1.13b-test",
-  "kind": "herstel",
+  "version": "1.14-test",
+  "kind": "groot",
   "released_at": "2026-12-08",
   "user_notes": [],
   "technical_notes": [
-    "Herstel van de publicatieworkflow: bij tijdelijke onbereikbaarheid van Wetten.nl wordt uitsluitend een volledige, eerder geverifieerde artikelhistorie gebruikt; een lege, oude of ongeverifieerde cache stopt de build."
+    "De artikelhistorie vergelijkt nu voor alle twaalf regelingen eenmalig de volledige officiële versiehistorie. Dagelijkse controles raadplegen daarna alleen de officiële versiecatalogus en halen uitsluitend een regelingtekst op als er werkelijk een nieuwe versie is.",
+    "De build bewaakt de volledige dekking van actuele artikelen. Officieel aangekondigde maar nog niet werkende artikelen worden afzonderlijk, met bron- en ingangsgegevens, vastgelegd en niet als ontbrekende historie gepresenteerd."
   ],
   "resolved_comment_ids": []
 }

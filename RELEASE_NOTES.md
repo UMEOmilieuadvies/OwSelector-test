@@ -1,3 +1,13 @@
+## 1.14-test — volledige en efficiënte artikelhistorie
+
+**Grote wijziging.**
+
+**Technisch beheer**
+
+- Alle twaalf regelingen hebben nu een eenmalig gecontroleerde, volledige basis van officiële regelingversies voor de artikelsgewijze wijzigingshistorie.
+- De dagelijkse controle leest per regeling alleen de officiële versiecatalogus. Alleen wanneer een versie verandert, wordt één volledige regelingtekst opgehaald en vergeleken.
+- De build stopt bij onverklaarde gaten in de artikeldekking. Officieel aangekondigde, maar nog niet geldende artikelen zijn afzonderlijk en controleerbaar vastgelegd met bron- en ingangsgegevens.
+
 ## 1.13b-test — herstel officiële artikelhistorie bij bronuitval
 
 **Technisch herstel.**
