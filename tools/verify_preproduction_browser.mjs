@@ -11,19 +11,21 @@ async function dismissReleaseWelcome(page) {
   // De historiecontrole laadt asynchroon. Wacht kort zodat een eventuele
   // gebruikersmelding zichtbaar wordt en controleer die vóór elke invoer.
   await page.waitForTimeout(500);
+  // De reguliere versiemelding kan boven de melding over nieuwe regels liggen.
+  // Sluit daarom altijd eerst het bovenste dialoogvenster, via de zichtbare knop.
+  const dialog = page.locator('#releaseWelcomeModal[open]');
+  if (await dialog.isVisible().catch(() => false)) {
+    await page.locator('#continueReleaseWelcome').click();
+    await dialog.waitFor({ state: 'hidden', timeout: 10000 });
+  }
   const regulationUpdate = page.locator('#regulationUpdateModal[open]');
   if (await regulationUpdate.isVisible().catch(() => false)) {
-    const changes = await regulationUpdate.locator('#regulationUpdateChanges').innerText();
+    const changes = await regulationUpdate.loc('#regulationUpdateChanges').innerText();
     if (!changes.includes('Officiële wijzigingen')) {
       throw new Error('De melding over nieuwe regels bevat geen officiële wijzigingsinformatie.');
     }
     await regulationUpdate.locator('button[value="ok"]').click();
     await regulationUpdate.waitFor({ state: 'hidden', timeout: 10000 });
-  }
-  const dialog = page.locator('#releaseWelcomeModal[open]');
-  if (await dialog.isVisible().catch(() => false)) {
-    await page.locator('#continueReleaseWelcome').click();
-    await dialog.waitFor({ state: 'hidden', timeout: 10000 });
   }
 }
 

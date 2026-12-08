@@ -6,11 +6,11 @@ from urllib.request import Request, urlopen
 from urllib.error import URLError
 import time
 import xml.etree.ElementTree as ET
+from regulation_catalog import load_regulations
 
 ROOT=Path(__file__).resolve().parent.parent
 SOURCE=ROOT/'data'/'source'
 TARGET=ROOT/'data'/'illustrations'
-REGS={'omgevingswet':'ow','bal':'bal','bbl':'bbl','bkl':'bkl','ob':'ob','or':'or'}
 
 def local(tag): return tag.rsplit('}',1)[-1].lower()
 def repository_base(bwb):
@@ -36,8 +36,9 @@ def download(url,dest):
     raise RuntimeError(f'illustratie kon na 4 pogingen niet worden opgehaald: {url}') from last_error
 def main():
     jobs=[]
-    for stem,reg in REGS.items():
-        xml=SOURCE/(stem+'.xml')
+    for regulation in load_regulations():
+        reg=regulation['id'].lower()
+        xml=SOURCE/regulation['source_xml']
         if not xml.exists(): raise RuntimeError(f'Bron ontbreekt: {xml}')
         root=ET.parse(xml).getroot(); bwb=root.get('bwb-id')
         base=repository_base(bwb)

@@ -1,14 +1,10 @@
 {
-  "version": "1.13-test",
-  "kind": "groot",
+  "version": "1.13a-test",
+  "kind": "klein",
   "released_at": "2026-12-08",
-  "user_notes": [
-    "Vijf aanvullende regelingen zijn nu doorzoekbaar: het Invoeringsbesluit en de Invoeringsregeling Omgevingswet, het Besluit bodemkwaliteit, de Regeling bodemkwaliteit 2022 en de Regeling beoordeling reinigbaarheid grond.",
-    "De artikelsgewijze toelichting van deze regelingen wordt uit de officiële bron opgebouwd en gecontroleerd."
-  ],
+  "user_notes": [],
   "technical_notes": [
-    "Bronophaal, grafiekbouw, wijzigingshistorie en NvT gebruiken dezelfde regelingcatalogus. Oudere officiële NvT-opmaak wordt herkend en dubbele juridische sleutels worden binnen hun juridische context gecontroleerd.",
-    "De verplichte browser-smoketest controleert en sluit de melding over nieuwe regels via de zichtbare OK-knop voordat de echte zoekhandeling met Enter wordt beproefd."
+    "Herstel van de browser-smoketest: bij twee gelijktijdige startmeldingen sluit de test eerst de zichtbare versiemelding en controleert en sluit daarna de melding over nieuwe regels via de zichtbare OK-knop."
   ],
   "resolved_comment_ids": []
 }

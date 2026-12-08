@@ -1,10 +1,12 @@
 """Gerichte regressieproef voor officiële NvT-ankers en blokgrenzen."""
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = spec_from_file_location('article_notes_builder', ROOT / 'tools' / 'build_article_notes_all.py')
 module = module_from_spec(spec)
+sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
 html = '''

@@ -14,6 +14,7 @@ SCRIPT = ROOT / "tools" / "verify_legal_identity.py"
 SPEC = importlib.util.spec_from_file_location("verify_legal_identity", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 

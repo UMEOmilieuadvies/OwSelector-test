@@ -7,6 +7,7 @@ const app = fs.readFileSync('js/app.js', 'utf8');
 
 assert.match(smoke, /browser\.newContext\(\)/, 'Iedere browserpoging moet een schone context gebruiken.');
 assert.match(smoke, /dismissReleaseWelcome/, 'De browserproef moet het wijzigingsvenster beheersen.');
+assert.match(smoke, /const dialog = page\.locator\('#releaseWelcomeModal\[open\]'\);[\s\S]*const regulationUpdate = page\.locator\('#regulationUpdateModal\[open\]'\);/, 'De browserproef moet de bovenste versiemelding vóór de melding over nieuwe regels sluiten.');
 assert.match(smoke, /searchInput'\)\.press\('Enter'\)/, 'De browserproef moet zoeken via de stabiele Enter-handeling.');
 assert.match(smoke, /Zoek in \$\{configured\.name\}…/, 'De browserproef moet de zichtbare eindtoestand van de regelingwissel afwachten.');
 assert.match(smoke, /Startregeling: \$\{configured\.name\}\./, 'De browserproef moet bevestigen dat de regelingwissel volledig is verwerkt.');

@@ -2,12 +2,14 @@
 """Controleer dat een tijdelijke bronfout een aanwezige NvT-cache hergebruikt."""
 import importlib.util
 import json
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('build_nvt_documents', ROOT / 'tools' / 'build_nvt_documents.py')
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 with tempfile.TemporaryDirectory() as temporary:

@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 SPEC = importlib.util.spec_from_file_location("history", ROOT / "tools" / "build_regulation_publication_history.py")
 assert SPEC and SPEC.loader
 MODULE = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = MODULE
 SPEC.loader.exec_module(MODULE)
 
 assert MODULE.iso_date("2026-12-01") == "2026-12-01"

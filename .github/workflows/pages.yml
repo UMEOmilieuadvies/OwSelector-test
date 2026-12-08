@@ -80,8 +80,16 @@ jobs:
           curl --fail --silent --show-error \
             https://umeomilieuadvies.github.io/OwSelector-test/data/article_history.json \
             --output data/article_history.json || true
-      - name: Build official article history
-        run: python tools/build_article_history.py
+      - name: Verify and build article history from official texts
+        run: |
+          # Het wijzigingenoverzicht van één artikel kan verouderd of leeg zijn.
+          # Vergelijk daarom de officiële, versiegebonden artikelteksten zelf.
+          # De schrijver vervangt nooit records na een mislukte broncontrole.
+          python tools/verify_article_history_snapshots.py \
+            --regulation BAL \
+            --paragraph 4.119 \
+            --expect-change 4.1219 \
+            --write-history
       - name: Retrieve previous regulation publication history
         run: |
           curl --fail --silent --show-error \
@@ -92,6 +100,9 @@ jobs:
       - name: Verify graphs
         run: |
           python tests/verify_regulation_catalog.py
+          python tests/verify_article_nvt_history_separation.py
+          python tests/verify_article_history_snapshot_contract.py
+          node tests/verify_verified_article_history.mjs
           python tests/verify_iwo_identity.py
           python tests/verify_appendix_back_references.py
           python tools/verify_runtime.py

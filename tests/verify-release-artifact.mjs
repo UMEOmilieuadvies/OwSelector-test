@@ -40,6 +40,13 @@ assert.ok(fs.existsSync(path.join(siteDir,'js','app-viewer.js')),'De viewermodul
 assert.ok(fs.existsSync(path.join(siteDir,'article-notes.html')),'De pagina met artikelsgewijze toelichting ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','article-notes.js')),'De bediening van artikelsgewijze toelichting ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_notes_bal_chapter4.json')),'De toelichtingsgegevens ontbreken in de publicatiebundel.');
+assert.ok(fs.existsSync(path.join(siteDir,'data','article_history.json')),'De geverifieerde artikelhistorie ontbreekt in de publicatiebundel.');
+const articleHistory=JSON.parse(fs.readFileSync(path.join(siteDir,'data','article_history.json'),'utf8'));
+assert.equal(articleHistory.schema_version,2,'De publicatiebundel bevat geen geverifieerde artikelhistorie volgens schema 2.');
+for(const [key,record] of Object.entries(articleHistory.articles||{})){
+  assert.equal(record?.verification,'official_text_comparison',`${key}: alleen een officiële tekstvergelijking mag als artikelhistorie worden gepubliceerd.`);
+  assert.equal(record?.modification_count,record?.entries?.length,`${key}: teller en geverifieerde bronmomenten lopen uiteen.`);
+}
 assert.ok(fs.existsSync(path.join(siteDir,'data','regulation_publication_history.json')),'De officiële regelinghistorie ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-updates.js')),'De éénmalige wijzigingsmelding ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-publication-history.js')),'De regelinghistoriepagina mist de eigen bediening.');

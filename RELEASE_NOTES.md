@@ -1,3 +1,11 @@
+## 1.13a-test — herstel browser-smoketest
+
+**Technisch herstel.**
+
+**Technisch beheer**
+
+- Bij twee gelijktijdige startmeldingen sluit de browser-smoketest eerst de zichtbare versiemelding en controleert en sluit daarna de melding over nieuwe regels via de zichtbare OK-knop.
+
 ## 1.13-test — uitbreiding regelingcatalogus
 
 **Grote wijziging.**
