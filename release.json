@@ -1,10 +1,10 @@
 {
-  "version": "1.13a-test",
-  "kind": "klein",
+  "version": "1.13b-test",
+  "kind": "herstel",
   "released_at": "2026-12-08",
   "user_notes": [],
   "technical_notes": [
-    "Herstel van de browser-smoketest: bij twee gelijktijdige startmeldingen sluit de test eerst de zichtbare versiemelding en controleert en sluit daarna de melding over nieuwe regels via de zichtbare OK-knop."
+    "Herstel van de publicatieworkflow: bij tijdelijke onbereikbaarheid van Wetten.nl wordt uitsluitend een volledige, eerder geverifieerde artikelhistorie gebruikt; een lege, oude of ongeverifieerde cache stopt de build."
   ],
   "resolved_comment_ids": []
 }

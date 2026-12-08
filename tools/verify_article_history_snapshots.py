@@ -18,6 +18,7 @@ import sys
 import time
 from html import unescape
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
@@ -32,10 +33,21 @@ VERSIONS = WETTEN + "/regeling-versies?"
 USER_AGENT = "Omgevingswet-Zoeker-history-audit/1.0"
 
 
+class OfficialSourceUnavailable(RuntimeError):
+    """De officiële bron is tijdelijk niet bereikbaar; geen inhoudelijke fout."""
+
+
 def fetch(url: str) -> str:
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/json"})
-    with urlopen(request, timeout=60) as response:  # nosec B310: fixed official host
-        return response.read().decode("utf-8", "replace")
+    try:
+        with urlopen(request, timeout=60) as response:  # nosec B310: fixed official host
+            return response.read().decode("utf-8", "replace")
+    except HTTPError as error:
+        if error.code in {408, 429, 500, 502, 503, 504}:
+            raise OfficialSourceUnavailable(f"{url}: HTTP {error.code}") from error
+        raise
+    except URLError as error:
+        raise OfficialSourceUnavailable(f"{url}: {error}") from error
 
 
 def official_page(bwb: str, version: str, route: str = "") -> str:
@@ -206,4 +218,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except OfficialSourceUnavailable as error:
+        print(f"OFFICIAL_SOURCE_UNAVAILABLE: {error}", file=sys.stderr)
+        raise SystemExit(75) from error

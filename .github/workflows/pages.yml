@@ -77,19 +77,46 @@ jobs:
         run: node tests/verify-legal-text-formatting.mjs
       - name: Retrieve previous article history cache
         run: |
+          # De checkout bevat een volledige, gecontroleerde basisset. Een
+          # gepubliceerde cache mag die alleen vervangen wanneer hij zelf aan
+          # dezelfde controle voldoet.
           curl --fail --silent --show-error \
             https://umeomilieuadvies.github.io/OwSelector-test/data/article_history.json \
-            --output data/article_history.json || true
+            --output previous_article_history.json || true
+          if test -s previous_article_history.json && python tests/verify_article_history_cache.py \
+            --history previous_article_history.json \
+            --regulation BAL \
+            --paragraph 4.119 \
+            --expect-change 4.1219; then
+            cp previous_article_history.json data/article_history.json
+          else
+            echo "Geen bruikbare gepubliceerde artikelhistorie; gebruik gecontroleerde basisset uit de checkout."
+          fi
       - name: Verify and build article history from official texts
         run: |
           # Het wijzigingenoverzicht van één artikel kan verouderd of leeg zijn.
           # Vergelijk daarom de officiële, versiegebonden artikelteksten zelf.
           # De schrijver vervangt nooit records na een mislukte broncontrole.
+          set +e
           python tools/verify_article_history_snapshots.py \
             --regulation BAL \
             --paragraph 4.119 \
             --expect-change 4.1219 \
             --write-history
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$status" -ne 75 ]; then
+            exit "$status"
+          fi
+          echo "::warning::Officiële artikelbron tijdelijk onbereikbaar; gebruik uitsluitend de volledige geverifieerde historie uit de checkout."
+          python tests/verify_article_history_cache.py \
+            --history data/article_history.json \
+            --regulation BAL \
+            --paragraph 4.119 \
+            --expect-change 4.1219
       - name: Retrieve previous regulation publication history
         run: |
           curl --fail --silent --show-error \
@@ -102,6 +129,7 @@ jobs:
           python tests/verify_regulation_catalog.py
           python tests/verify_article_nvt_history_separation.py
           python tests/verify_article_history_snapshot_contract.py
+          python tests/verify_article_history_source_fallback.py
           node tests/verify_verified_article_history.mjs
           python tests/verify_iwo_identity.py
           python tests/verify_appendix_back_references.py

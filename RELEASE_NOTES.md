@@ -1,3 +1,12 @@
+## 1.13b-test — herstel officiële artikelhistorie bij bronuitval
+
+**Technisch herstel.**
+
+**Technisch beheer**
+
+- Is Wetten.nl tijdens een testbouw tijdelijk onbereikbaar, dan gebruikt de bouw alleen de complete, eerder geverifieerde vergelijking van officiële artikelteksten.
+- Een lege, oude of ongeverifieerde historie blijft een buildfout; een inhoudelijke fout wordt dus niet door de fallback gemaskeerd.
+
 ## 1.13a-test — herstel browser-smoketest
 
 **Technisch herstel.**

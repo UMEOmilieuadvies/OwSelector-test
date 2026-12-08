@@ -10,7 +10,8 @@ assert.match(page,/record\.verification!=='official_text_comparison'/,'De histor
 assert.match(builder,/--write-history/,'De gecontroleerde versievergelijking moet historie kunnen schrijven.');
 assert.match(builder,/"official_text_comparison"/,'Gegenereerde historie moet haar verificatiemethode vastleggen.');
 
-if(fs.existsSync('data/article_history.json')){
+assert.ok(fs.existsSync('data/article_history.json'),'De geverifieerde basisset voor tijdelijke bronuitval ontbreekt.');
+{
   const data=JSON.parse(fs.readFileSync('data/article_history.json','utf8'));
   const records=Object.entries(data.articles||{}).filter(([,record])=>record?.verification==='official_text_comparison');
   for(const [key,record] of records){
