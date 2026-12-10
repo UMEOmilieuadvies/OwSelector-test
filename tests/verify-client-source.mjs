@@ -16,6 +16,7 @@ assert.equal(config.storage.favoritesKey,'owz_test_favorites','Testfavorieten mo
 assert.equal(config.storage.favoriteRecoveryCodeKey,'owz_test_favorite_recovery_code','De herstelcode moet een eigen testsleutel gebruiken.');
 assert.equal(config.storage.releaseWelcomeSeenKey,'owz_test_release_welcome_seen','De wijzigingsmelding moet een eigen testsleutel gebruiken.');
 assert.equal(config.storage.releaseWelcomeNeverKey,'owz_test_release_welcome_never','De keuze voor wijzigingsmeldingen moet een eigen testsleutel gebruiken.');
+assert.equal(config.storage.regulationUpdatesSeenKey,'owz_test_regulation_updates_seen','De regelingwijzigingen moeten een eigen testsleutel gebruiken.');
 assert.match(fs.readFileSync('js/app.js','utf8'),/function favoriteCodeIsStored\(\)/,'De toepassing moet aantoonbaar maken of de herstelcode in deze browser is bewaard.');
 assert.match(fs.readFileSync('js/app.js','utf8'),/herstelcode is niet in deze browser bewaard/i,'Een niet-bewaarde herstelcode moet duidelijk worden gemeld.');
 assert.match(fs.readFileSync('js/app.js','utf8'),/Na herladen moet u hem opnieuw invoeren/,'Een tijdelijk gebruikte herstelcode moet duidelijk worden gemeld.');
@@ -47,6 +48,30 @@ for(const file of fs.readdirSync('js').filter(name=>name.endsWith('.js')&&name!=
 for(const file of ['js/app.js','js/qna.js','js/beheer.js']){
   assert.match(fs.readFileSync(file,'utf8'),/OWZ_CONFIG|CONFIG/,`${file} moet de centrale omgevingsconfiguratie gebruiken.`);
 }
+const regulationUpdates=fs.readFileSync('js/regulation-updates.js','utf8');
+assert.match(regulationUpdates,/OWZ_CONFIG|config/,`js/regulation-updates.js moet de centrale omgevingsconfiguratie gebruiken.`);
+assert.ok(!regulationUpdates.includes('owz_test_regulation_updates_seen'),`js/regulation-updates.js mag geen testsleutel hardcoderen.`);
+const updateListeners=new Map();
+const updateStorage=new Map();
+const updateDialog={
+  returnValue:'ok',
+  addEventListener(event,listener){updateListeners.set(event,listener);},
+  showModal(){this.open=true;}
+};
+const updateContext={
+  OWZ_CONFIG:config,
+  document:{getElementById:id=>id==='regulationUpdateModal'?updateDialog:id==='regulationUpdateChanges'?{}:null},
+  localStorage:{
+    getItem:key=>updateStorage.get(key)||null,
+    setItem:(key,value)=>updateStorage.set(key,value)
+  },
+  fetch:async()=>({ok:true,json:async()=>({new_entries:[{id:'BAL:Stb. 2026, 1',regulation_name:'BAL',summary:'Proef',published_date:'2026-01-01',effective_date:'2026-02-01'}]})})
+};
+vm.runInNewContext(regulationUpdates,updateContext,{filename:'js/regulation-updates.js'});
+await new Promise(resolve=>setTimeout(resolve,0));
+assert.equal(updateDialog.open,true,'De wijzigingsmelding moet bij een onbekende officiële wijziging openen.');
+updateListeners.get('close')();
+assert.deepEqual(JSON.parse(updateStorage.get(config.storage.regulationUpdatesSeenKey)),['BAL:Stb. 2026, 1'],'De wijzigingsmelding moet uitsluitend de omgevingsspecifieke opslag gebruiken.');
 for(const name of ['searchVariants','buildIndex','chooseReg','setupEvents','setupReleaseWelcome','showReleaseWelcomeIfNeeded','load']){
   assert.match(source,new RegExp(`function ${name}\\(`),`Ontbrekende startfunctie: ${name}`);
 }

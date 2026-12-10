@@ -1158,3 +1158,11 @@
 **Voor gebruikers**
 
 - Het wijzigingenoverzicht bij een artikel toont nu uitsluitend unieke juridische bron- en inwerkingtredingsmomenten.
+
+## 1.16a-test — 2026-12-10
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Wijzigingsmeldingen gebruiken nu uitsluitend de via de omgevingsconfiguratie toegewezen browseropslag; test en productie kunnen deze status niet meer delen.

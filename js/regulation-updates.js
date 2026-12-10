@@ -1,2 +1,35 @@
 'use strict';
-(()=>{const key='owz_test_regulation_updates_seen',esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),date=v=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))?String(v).split('-').reverse().join('-'):String(v||'onbekend');async function load(){const d=document.getElementById('regulationUpdateModal'),b=document.getElementById('regulationUpdateChanges');if(!d||!b)return;try{const r=await fetch('data/regulation_publication_history.json',{cache:'no-store'});if(!r.ok)return;const x=await r.json(),known=new Set(JSON.parse(localStorage.getItem(key)||'[]')),items=(x.new_entries||[]).filter(i=>i&&i.id&&!known.has(i.id));if(!items.length)return;b.innerHTML='<h3>Officiële wijzigingen</h3><ul>'+items.map(i=>'<li><strong>'+esc(i.regulation_name)+'</strong> — '+esc(i.summary)+'<br><small>Bekendgemaakt: '+esc(date(i.published_date))+' · In werking: '+esc(date(i.effective_date))+'</small></li>').join('')+'</ul>';d.addEventListener('close',()=>{if(d.returnValue==='ok')localStorage.setItem(key,JSON.stringify([...known,...items.map(i=>i.id)]))},{once:true});d.showModal()}catch(_){}}load()})();
+
+(() => {
+  const config = globalThis.OWZ_CONFIG || {};
+  const key = String(config.storage?.regulationUpdatesSeenKey || '');
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[character]));
+  const formatDate = value => /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''))
+    ? String(value).split('-').reverse().join('-')
+    : String(value || 'onbekend');
+
+  async function load() {
+    const dialog = document.getElementById('regulationUpdateModal');
+    const container = document.getElementById('regulationUpdateChanges');
+    if (!dialog || !container || !key) return;
+    try {
+      const response = await fetch('data/regulation_publication_history.json', {cache:'no-store'});
+      if (!response.ok) return;
+      const history = await response.json();
+      const known = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+      const items = (history.new_entries || []).filter(item => item?.id && !known.has(item.id));
+      if (!items.length) return;
+      container.innerHTML = `<h3>Officiële wijzigingen</h3><ul>${items.map(item => `<li><strong>${escapeHtml(item.regulation_name)}</strong> — ${escapeHtml(item.summary)}<br><small>Bekendgemaakt: ${escapeHtml(formatDate(item.published_date))} · In werking: ${escapeHtml(formatDate(item.effective_date))}</small></li>`).join('')}</ul>`;
+      dialog.addEventListener('close', () => {
+        if (dialog.returnValue === 'ok') localStorage.setItem(key, JSON.stringify([...known, ...items.map(item => item.id)]));
+      }, {once:true});
+      dialog.showModal();
+    } catch (_) {
+      // Een tijdelijke bronstoring mag de zoeker niet blokkeren.
+    }
+  }
+
+  load();
+})();

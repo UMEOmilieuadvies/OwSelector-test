@@ -1,10 +1,10 @@
 {
-  "version": "1.16-test",
-  "kind": "groot",
+  "version": "1.16a-test",
+  "kind": "klein",
   "released_at": "2026-12-10",
-  "user_notes": [
-    "Het wijzigingenoverzicht bij een artikel toont nu uitsluitend unieke juridische bron- en inwerkingtredingsmomenten."
+  "user_notes": [],
+  "technical_notes": [
+    "Wijzigingsmeldingen gebruiken nu uitsluitend de via de omgevingsconfiguratie toegewezen browseropslag; test en productie kunnen deze status niet meer delen."
   ],
-  "technical_notes": [],
   "resolved_comment_ids": []
 }

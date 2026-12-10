@@ -2,7 +2,7 @@
 /* Testomgeving: alle omgevingsafhankelijke waarden staan uitsluitend hier. */
 window.OWZ_CONFIG=Object.freeze({
   environment:'test',
-  version:'1.16-test',
+  version:'1.16a-test',
   supabase:Object.freeze({
     url:'https://lemcbncvqcsffatsxpdq.supabase.co',
     anonKey:'sb_publishable_xvnpAGVE1Kf3DhO0PDck7g_ck1nix2O',
@@ -12,7 +12,8 @@ window.OWZ_CONFIG=Object.freeze({
     favoritesKey:'owz_test_favorites',
     favoriteRecoveryCodeKey:'owz_test_favorite_recovery_code',
     releaseWelcomeSeenKey:'owz_test_release_welcome_seen',
-    releaseWelcomeNeverKey:'owz_test_release_welcome_never'
+    releaseWelcomeNeverKey:'owz_test_release_welcome_never',
+    regulationUpdatesSeenKey:'owz_test_regulation_updates_seen'
   }),
   regulations:Object.freeze([
     {id:'OW',name:'Omgevingswet',bwb:'BWBR0037885',file:'ow_legal_graph.json'},
