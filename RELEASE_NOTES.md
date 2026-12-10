@@ -1150,3 +1150,11 @@
 **Technisch beheer**
 
 - Officiële artikelbronnen worden bronvriendelijk opgebouwd: maximaal twee verzoekstarts per seconde, herproeven bij tijdelijke 403/rate-limit en een contracttest die de lokale Windows-hulp afhankelijkheid uitsluit.
+
+## 1.16-test — 2026-12-10
+
+**Grote wijziging.**
+
+**Voor gebruikers**
+
+- Het wijzigingenoverzicht bij een artikel toont nu uitsluitend unieke juridische bron- en inwerkingtredingsmomenten.

@@ -57,15 +57,19 @@ HTML = """
 <table><thead><tr><th></th><th colspan='4'>Ontstaansbron</th><th colspan='4'>Inwerkingtreding</th></tr>
 <tr><th>Datum van inwerkingtreding</th><th>Terugwerkende kracht</th><th>Betreft</th><th>Ondertekening</th><th>Bekendmaking</th><th>Kamerstukken</th><th>Ondertekening</th><th>Bekendmaking</th><th>Opmerking</th></tr></thead>
 <tbody><tr><td></td><td></td><td>Nieuwe-regeling</td><td>03-07-2018</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2018-292.html'>Stb. 2018, 292</a></td><td></td><td></td><td></td><td></td></tr>
-<tr><td>01-01-2024</td><td></td><td>Wijziging</td><td>16-09-2020</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2020-400.html'>Stb. 2020, 400</a></td><td></td><td>05-04-2023</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2023-113.html'>Stb. 2023, 113</a></td><td></td></tr></tbody></table>
+<tr><td>01-01-2024</td><td></td><td>Wijziging</td><td>16-09-2020</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2020-400.html'>Stb. 2020, 400</a></td><td></td><td>05-04-2023</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2023-113.html'>Stb. 2023, 113</a></td><td></td></tr>
+<tr><td></td><td></td><td>Nieuwe-regeling</td><td>03-07-2018</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2018-292.html'>Stb. 2018, 292</a></td><td></td><td>05-04-2023</td><td><a href='https://zoek.officielebekendmakingen.nl/stb-2023-113.html'>Stb. 2023, 113</a></td><td></td></tr></tbody></table>
 """
 
 rows = MODULE.parse_change_overview(HTML)
 assert len(rows) == 2
 assert rows[0]["subject"] == "Nieuwe-regeling"
 assert rows[0]["source_publication"]["label"] == "Stb. 2018, 292"
+assert rows[0]["entry_publication"]["label"] == "Stb. 2023, 113"
+assert rows[0]["entry_signed_date"] == "2023-04-05"
 assert rows[1]["effective_date"] == "2024-01-01"
 assert rows[1]["source_publication"]["label"] == "Stb. 2020, 400"
 assert rows[1]["entry_publication"]["label"] == "Stb. 2023, 113"
 assert rows[1]["entry_signed_date"] == "2023-04-05"
-print("Officiële artikelwijzigingstabel wordt kolomvast en zonder datumgokwerk gelezen.")
+assert len(MODULE.canonical_change_events(rows + [dict(rows[0])])) == 2
+print("Officiële artikelwijzigingstabel wordt kolomvast en als unieke juridische brongebeurtenissen gelezen.")

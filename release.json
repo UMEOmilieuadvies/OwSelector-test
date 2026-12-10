@@ -1,10 +1,10 @@
 {
-  "version": "1.15a-test",
-  "kind": "klein",
+  "version": "1.16-test",
+  "kind": "groot",
   "released_at": "2026-12-10",
-  "user_notes": [],
-  "technical_notes": [
-    "Officiële artikelbronnen worden bronvriendelijk opgebouwd: maximaal twee verzoekstarts per seconde, herproeven bij tijdelijke 403/rate-limit en een contracttest die de lokale Windows-hulp afhankelijkheid uitsluit."
+  "user_notes": [
+    "Het wijzigingenoverzicht bij een artikel toont nu uitsluitend unieke juridische bron- en inwerkingtredingsmomenten."
   ],
+  "technical_notes": [],
   "resolved_comment_ids": []
 }

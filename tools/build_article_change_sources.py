@@ -136,8 +136,102 @@ def subject_value(cell: dict[str, object]) -> str:
     return clean(re.split(r"\s+(?:Datum van inwerkingtreding|Ontstaansbron|Inwerkingtredingsbron):", str(cell.get("text", "")), maxsplit=1)[0])
 
 
+def document_identity(value: object) -> str:
+    """Geef de juridische identiteit van een bekendmaking, nooit de opmaak."""
+    if not isinstance(value, dict):
+        return ""
+    url = clean(str(value.get("url", "")))
+    label = clean(str(value.get("label", "")))
+    return url or label
+
+
+def entry_moment(row: dict[str, object]) -> bool:
+    """Een bronregel zonder inwerkingtredingsgegevens is slechts context."""
+    return any((
+        clean(str(row.get("effective_date", ""))),
+        clean(str(row.get("retroactive_date", ""))),
+        clean(str(row.get("entry_signed_date", ""))),
+        document_identity(row.get("entry_publication")),
+        clean(str(row.get("note", ""))),
+    ))
+
+
+def source_identity(row: dict[str, object]) -> tuple[str, str, str]:
+    """Eén juridische ontstaansbron, onafhankelijk van lege uitvoeringscellen."""
+    return (
+        clean(str(row.get("subject", ""))),
+        document_identity(row.get("source_publication")),
+        document_identity(row.get("parliamentary_documents")),
+    )
+
+
+def event_identity(row: dict[str, object]) -> tuple[str, str, str, str, str]:
+    """Eén inwerkingtredingsmoment binnen een unieke ontstaansbron."""
+    return source_identity(row) + (
+        document_identity(row.get("entry_publication")),
+        clean(str(row.get("effective_date", ""))) or clean(str(row.get("retroactive_date", ""))),
+    )
+
+
+def populated(value: object) -> bool:
+    return bool(document_identity(value)) if isinstance(value, dict) else bool(clean(str(value or "")))
+
+
+def combine_event_rows(base: dict[str, object], candidate: dict[str, object]) -> dict[str, object]:
+    """Vul één juridische gebeurtenis aan; tegenstrijdige brongegevens falen."""
+    result = dict(base)
+    fields = (
+        "effective_date", "retroactive_date", "source_signed_date", "source_publication",
+        "parliamentary_documents", "entry_signed_date", "entry_publication", "note",
+    )
+    for field in fields:
+        existing, incoming = result.get(field), candidate.get(field)
+        if not populated(existing):
+            result[field] = incoming
+        elif populated(incoming) and existing != incoming:
+            raise RuntimeError(
+                "Tegenstrijdige officiële gegevens voor één juridische brongebeurtenis: "
+                f"{field} ({existing!r} tegenover {incoming!r})."
+            )
+    return result
+
+
+def canonical_change_events(rows: list[dict[str, object]]) -> list[dict[str, object]]:
+    """Zet fysieke tabelrijen om naar unieke juridische brongebeurtenissen.
+
+    Wetten.nl kan een bronregel zonder uitvoeringsgegevens tonen naast dezelfde
+    bronregel mét inwerkingtreding. De eerste is geen zelfstandig juridisch
+    moment. Deze normalisatie gebeurt bij de bronopbouw, nooit in de interface.
+    """
+    grouped: dict[tuple[str, str, str], list[dict[str, object]]] = {}
+    order: list[tuple[str, str, str]] = []
+    for row in rows:
+        key = source_identity(row)
+        if key not in grouped:
+            grouped[key] = []
+            order.append(key)
+        grouped[key].append(row)
+
+    canonical: list[dict[str, object]] = []
+    for key in order:
+        source_rows = grouped[key]
+        moments = [row for row in source_rows if entry_moment(row)]
+        candidates = moments or source_rows[:1]
+        by_event: dict[tuple[str, str, str, str, str], dict[str, object]] = {}
+        event_order: list[tuple[str, str, str, str, str]] = []
+        for row in candidates:
+            event_key = event_identity(row) if entry_moment(row) else key + ("", "")
+            if event_key not in by_event:
+                by_event[event_key] = dict(row)
+                event_order.append(event_key)
+            else:
+                by_event[event_key] = combine_event_rows(by_event[event_key], row)
+        canonical.extend(by_event[event_key] for event_key in event_order)
+    return canonical
+
+
 def parse_change_overview(html: str) -> list[dict[str, object]]:
-    """Geef exact de rijen uit de officiële artikelwijzigingstabel terug."""
+    """Lees de officiële tabel als unieke juridische brongebeurtenissen."""
     parser = ChangeOverviewParser()
     parser.feed(html)
     parser.close()
@@ -172,7 +266,7 @@ def parse_change_overview(html: str) -> list[dict[str, object]]:
                 "note": clean(str(cells[8].get("text", ""))) if len(cells) == 9 else "",
             })
         if rows:
-            return rows
+            return canonical_change_events(rows)
     raise RuntimeError("Officiële wijzigingstabel ontbreekt of heeft een onbekende kolomindeling.")
 
 
@@ -245,6 +339,19 @@ def publication_digest(entries: object) -> str:
     return hashlib.sha256(json.dumps(entries, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def migrate_cached_events(source_articles: dict[str, object]) -> int:
+    """Normaliseer bestaande cachegegevens zonder alle officiële pagina's opnieuw op te halen."""
+    migrated = 0
+    for record in source_articles.values():
+        if not isinstance(record, dict) or not isinstance(record.get("entries"), list):
+            continue
+        normalized = canonical_change_events(record["entries"])
+        if normalized != record["entries"]:
+            record["entries"] = normalized
+            migrated += 1
+    return migrated
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--history", type=Path, default=ROOT / "data" / "article_history.json")
@@ -270,6 +377,9 @@ def main() -> int:
     existing = load_json(args.output)
     source_articles = existing.get("articles") if isinstance(existing.get("articles"), dict) else {}
     coverage = existing.get("coverage") if isinstance(existing.get("coverage"), dict) else {}
+    migrated = migrate_cached_events(source_articles)
+    if migrated:
+        print(f"{migrated} bestaande artikeloverzichten zijn naar unieke juridische brongebeurtenissen omgezet.", flush=True)
     publication_history = load_json(ROOT / "data" / "regulation_publication_history.json").get("entries", {})
 
     for regulation in requested:
@@ -312,12 +422,12 @@ def main() -> int:
         }
         if args.write:
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            partial = {"schema_version": 1, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "coverage": dict(sorted(coverage.items())), "articles": dict(sorted(source_articles.items()))}
+            partial = {"schema_version": 2, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "coverage": dict(sorted(coverage.items())), "articles": dict(sorted(source_articles.items()))}
             args.output.write_text(json.dumps(partial, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"{regulation}: {exact_count}/{len(current)} artikelen met een exacte officiële wijzigingstabel.")
 
     payload = {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "coverage": dict(sorted(coverage.items())),
         "articles": dict(sorted(source_articles.items())),

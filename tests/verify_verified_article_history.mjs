@@ -13,6 +13,7 @@ assert.match(page,/official_article_change_overview/,'Alleen exact geverifieerde
 assert.match(page,/function changeLabel\(entry\)/,'De historiepagina moet een juridisch leesbaar wijzigingstype tonen.');
 assert.doesNotMatch(page,/Vergeleken met officiële versie/,'Technische vergelijkingsversies mogen niet als juridische informatie worden getoond.');
 assert.doesNotMatch(page,/entry\.from_version/,'Interne snapshotdata mag niet in de gebruikersweergave terechtkomen.');
+assert.doesNotMatch(page,/\|\|'onbekend'/,'Een lege officiële datum mag niet als onbekende gegevenskwaliteit worden gepresenteerd.');
 const technicalComparisonCard=page.slice(page.indexOf('function row(entry)'),page.indexOf('function publication(item)'));
 assert.doesNotMatch(technicalComparisonCard,/entry\.subject/,'Oude, technisch opgebouwde samenvattingen mogen niet in de technische vergelijkingsweergave terechtkomen.');
 assert.match(page,/changeLabel\(entry\).*effective_date/,'De kaart moet het wijzigingstype en de officiële ingangsdatum tonen.');

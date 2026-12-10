@@ -2,7 +2,7 @@
 (() => {
 const REGS=Object.fromEntries((globalThis.OWZ_CONFIG?.regulations||[]).map(regulation=>[regulation.id,regulation]));
 const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))?String(value).split('-').reverse().join('-'):String(value||'onbekend');
+const date=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))?String(value).split('-').reverse().join('-'):String(value||'—');
 const params=new URLSearchParams(location.search),regId=String(params.get('regeling')||'').toUpperCase(),article=String(params.get('artikel')||'').trim(),reg=REGS[regId];
 const title=document.getElementById('historyTitle'),subtitle=document.getElementById('historySubtitle'),content=document.getElementById('historyContent');
 function officialUrl(record){return record?.official_url||`https://wetten.overheid.nl/${reg.bwb}/informatie`}

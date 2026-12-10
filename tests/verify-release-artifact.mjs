@@ -49,7 +49,7 @@ for(const [key,record] of Object.entries(articleHistory.articles||{})){
 }
 assert.ok(fs.existsSync(path.join(siteDir,'data','article_change_sources.json')),'De lokale officiële artikelbronnen ontbreken in de publicatiebundel.');
 const articleSources=JSON.parse(fs.readFileSync(path.join(siteDir,'data','article_change_sources.json'),'utf8'));
-assert.equal(articleSources.schema_version,1,'De publicatiebundel bevat geen ondersteunde bronlaag voor artikelwijzigingen.');
+assert.equal(articleSources.schema_version,2,'De publicatiebundel bevat geen ondersteunde bronlaag met unieke juridische brongebeurtenissen.');
 for(const [key,record] of Object.entries(articleHistory.articles||{})){
   const source=articleSources.articles?.[key];
   assert.equal(source?.verification,'official_article_change_overview',`${key}: exacte officiële artikelbrontabel ontbreekt in de publicatiebundel.`);
