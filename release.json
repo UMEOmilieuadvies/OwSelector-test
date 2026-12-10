@@ -1,12 +1,10 @@
 {
-  "version": "1.15-test",
-  "kind": "groot",
+  "version": "1.15a-test",
+  "kind": "klein",
   "released_at": "2026-12-10",
-  "user_notes": [
-    "De artikelhistorie toont nu per artikel het volledige officiële wijzigingenoverzicht, met de bron en datum van inwerkingtreding."
-  ],
+  "user_notes": [],
   "technical_notes": [
-    "De bronlaag bewaart per actief artikel de exacte officiële wijzigingstabel van wetten.nl lokaal. Bij een gewijzigde regelingpublicatie wordt alleen de bronlaag van die regeling opnieuw gecontroleerd."
+    "Officiële artikelbronnen worden bronvriendelijk opgebouwd: maximaal twee verzoekstarts per seconde, herproeven bij tijdelijke 403/rate-limit en een contracttest die de lokale Windows-hulp afhankelijkheid uitsluit."
   ],
   "resolved_comment_ids": []
 }

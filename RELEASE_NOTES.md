@@ -1142,3 +1142,11 @@
 **Technisch beheer**
 
 - De bronlaag bewaart per actief artikel de exacte officiële wijzigingstabel van wetten.nl lokaal. Bij een gewijzigde regelingpublicatie wordt alleen de bronlaag van die regeling opnieuw gecontroleerd.
+
+## 1.15a-test — 2026-12-10
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Officiële artikelbronnen worden bronvriendelijk opgebouwd: maximaal twee verzoekstarts per seconde, herproeven bij tijdelijke 403/rate-limit en een contracttest die de lokale Windows-hulp afhankelijkheid uitsluit.

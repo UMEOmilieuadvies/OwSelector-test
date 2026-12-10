@@ -19,6 +19,7 @@ import hashlib
 import json
 import re
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from html import unescape
@@ -45,6 +46,12 @@ from regulation_catalog import load_regulations
 WETTEN = "https://wetten.overheid.nl"
 USER_AGENT = "Omgevingswet-Zoeker-article-source-audit/1.0"
 DATE = re.compile(r"^\d{2}-\d{2}-\d{4}$")
+# Wetten.nl is een publieke bron. De bronopbouw mag daarom nooit een burst van
+# gelijktijdige artikelverzoeken veroorzaken. Ook bij twee workers start er
+# hooguit één verzoek per halve seconde.
+REQUEST_INTERVAL_SECONDS = 0.5
+_REQUEST_LOCK = threading.Lock()
+_NEXT_REQUEST_AT = 0.0
 
 
 class OfficialSourceUnavailable(RuntimeError):
@@ -181,18 +188,27 @@ def fetch(url: str) -> str:
     prepare_https_environment()
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     unavailable: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(4):
         try:
+            global _NEXT_REQUEST_AT
+            with _REQUEST_LOCK:
+                now = time.monotonic()
+                pause = max(0.0, _NEXT_REQUEST_AT - now)
+                _NEXT_REQUEST_AT = max(now, _NEXT_REQUEST_AT) + REQUEST_INTERVAL_SECONDS
+            if pause:
+                time.sleep(pause)
             with urlopen(request, timeout=60) as response:  # nosec B310: vaste officiële host
                 return response.read().decode("utf-8", "replace")
         except HTTPError as error:
-            if error.code not in {408, 429, 500, 502, 503, 504}:
+            # 403 is bij deze publieke bron in de praktijk een tijdelijke
+            # rate-limit/WAF-reactie. Een inhoudelijke bronfout blijft een fout.
+            if error.code not in {403, 408, 429, 500, 502, 503, 504}:
                 raise
             unavailable = error
         except URLError as error:
             unavailable = error
-        if attempt < 2:
-            time.sleep(2**attempt)
+        if attempt < 3:
+            time.sleep(2 ** (attempt + 1))
     raise OfficialSourceUnavailable(f"{url}: {unavailable}")
 
 
@@ -234,7 +250,7 @@ def main() -> int:
     parser.add_argument("--history", type=Path, default=ROOT / "data" / "article_history.json")
     parser.add_argument("--output", type=Path, default=ROOT / "data" / "article_change_sources.json")
     parser.add_argument("--regulation", action="append", default=[])
-    parser.add_argument("--workers", type=int, default=4, help="maximaal aantal gelijktijdige officiële bronverzoeken (standaard 4)")
+    parser.add_argument("--workers", type=int, default=2, help="maximaal aantal gelijktijdige officiële bronverzoeken (standaard 2)")
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
 

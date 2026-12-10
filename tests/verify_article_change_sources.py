@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import builtins
 from pathlib import Path
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("article_change_sources", ROOT / "tools" / "build_article_change_sources.py")
@@ -29,6 +30,28 @@ try:
 finally:
     builtins.__import__ = original_import
 assert callable(fallback_module.prepare_https_environment)
+
+# Een tijdelijke 403 van de publieke bron wordt beperkt en opnieuw geprobeerd;
+# een release mag nooit sneuvelen op één korte rate-limitpiek.
+old_urlopen, old_sleep, old_interval = MODULE.urlopen, MODULE.time.sleep, MODULE.REQUEST_INTERVAL_SECONDS
+attempts, waits = [], []
+def temporarily_denied(request, timeout):
+    attempts.append((request.full_url, timeout))
+    raise HTTPError(request.full_url, 403, "Forbidden", None, None)
+MODULE.urlopen = temporarily_denied
+MODULE.time.sleep = lambda seconds: waits.append(seconds)
+MODULE.REQUEST_INTERVAL_SECONDS = 0
+try:
+    try:
+        MODULE.fetch("https://wetten.overheid.nl/BWBR0044923/informatie")
+    except MODULE.OfficialSourceUnavailable:
+        pass
+    else:
+        raise AssertionError("Een aanhoudende 403 moet als tijdelijke officiële bronuitval worden gemeld.")
+finally:
+    MODULE.urlopen, MODULE.time.sleep, MODULE.REQUEST_INTERVAL_SECONDS = old_urlopen, old_sleep, old_interval
+assert len(attempts) == 4
+assert waits == [2, 4, 8]
 
 HTML = """
 <table><thead><tr><th></th><th colspan='4'>Ontstaansbron</th><th colspan='4'>Inwerkingtreding</th></tr>
