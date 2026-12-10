@@ -47,6 +47,14 @@ for(const [key,record] of Object.entries(articleHistory.articles||{})){
   assert.equal(record?.verification,'official_text_comparison',`${key}: alleen een officiële tekstvergelijking mag als artikelhistorie worden gepubliceerd.`);
   assert.equal(record?.modification_count,record?.entries?.length,`${key}: teller en geverifieerde bronmomenten lopen uiteen.`);
 }
+assert.ok(fs.existsSync(path.join(siteDir,'data','article_change_sources.json')),'De lokale officiële artikelbronnen ontbreken in de publicatiebundel.');
+const articleSources=JSON.parse(fs.readFileSync(path.join(siteDir,'data','article_change_sources.json'),'utf8'));
+assert.equal(articleSources.schema_version,1,'De publicatiebundel bevat geen ondersteunde bronlaag voor artikelwijzigingen.');
+for(const [key,record] of Object.entries(articleHistory.articles||{})){
+  const source=articleSources.articles?.[key];
+  assert.equal(source?.verification,'official_article_change_overview',`${key}: exacte officiële artikelbrontabel ontbreekt in de publicatiebundel.`);
+  assert.ok(Array.isArray(source?.entries)&&source.entries.length,`${key}: officiële artikelbrontabel is leeg.`);
+}
 assert.ok(fs.existsSync(path.join(siteDir,'data','regulation_publication_history.json')),'De officiële regelinghistorie ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-updates.js')),'De éénmalige wijzigingsmelding ontbreekt in de publicatiebundel.');
 assert.ok(fs.existsSync(path.join(siteDir,'js','regulation-publication-history.js')),'De regelinghistoriepagina mist de eigen bediening.');

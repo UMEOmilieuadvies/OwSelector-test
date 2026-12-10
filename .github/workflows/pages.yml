@@ -120,12 +120,40 @@ jobs:
             --output data/regulation_publication_history.json || true
       - name: Build official regulation publication history
         run: python tools/build_regulation_publication_history.py
+      - name: Retrieve previous official article source cache
+        run: |
+          curl --fail --silent --show-error \
+            https://umeomilieuadvies.github.io/OwSelector-test/data/article_change_sources.json \
+            --output previous_article_change_sources.json || true
+          if test -s previous_article_change_sources.json; then
+            cp previous_article_change_sources.json data/article_change_sources.json
+          fi
+      - name: Build official article change sources
+        run: |
+          # Voor elk artikel wordt de eigen officiële tabel vastgelegd. Bij
+          # een nieuwe (ook toekomstige) regelingpublicatie vernieuwen we de
+          # bronrijen van die regeling volledig; anders blijven de eerder
+          # geverifieerde gegevens ongemoeid.
+          set +e
+          python tools/build_article_change_sources.py --write
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$status" -ne 75 ]; then
+            exit "$status"
+          fi
+          echo "::warning::Officiële wijzigingstabel tijdelijk onbereikbaar; gebruik uitsluitend de vorige broncache."
+          python tests/verify_article_change_source_cache.py
       - name: Verify graphs
         run: |
           python tests/verify_regulation_catalog.py
           python tests/verify_article_nvt_history_separation.py
           python tests/verify_article_history_snapshot_contract.py
           python tests/verify_article_history_source_fallback.py
+          python tests/verify_article_change_sources.py
+          python tests/verify_article_change_source_cache.py
           python tests/verify_article_history_full_coverage.py
           node tests/verify_verified_article_history.mjs
           python tests/verify_iwo_identity.py
@@ -168,6 +196,7 @@ jobs:
           cp data/back_references.json _site/data/back_references.json
           cp data/regulation_versions.json _site/data/regulation_versions.json
           cp data/article_history.json _site/data/article_history.json
+          cp data/article_change_sources.json _site/data/article_change_sources.json
           cp data/regulation_publication_history.json _site/data/regulation_publication_history.json
           cp data/article_notes_bal_chapter4.json _site/data/article_notes_bal_chapter4.json
           cp data/article_notes.json _site/data/article_notes.json
