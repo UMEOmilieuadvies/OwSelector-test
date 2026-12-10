@@ -1130,3 +1130,15 @@
 **Technisch beheer**
 
 - Bouwt en vergelijkt dagelijks de officiële regelingbrede publicatiehistorie vanaf 1 januari 2024.
+
+## 1.15-test — 2026-12-10
+
+**Grote wijziging.**
+
+**Voor gebruikers**
+
+- De artikelhistorie toont nu per artikel het volledige officiële wijzigingenoverzicht, met de bron en datum van inwerkingtreding.
+
+**Technisch beheer**
+
+- De bronlaag bewaart per actief artikel de exacte officiële wijzigingstabel van wetten.nl lokaal. Bij een gewijzigde regelingpublicatie wordt alleen de bronlaag van die regeling opnieuw gecontroleerd.

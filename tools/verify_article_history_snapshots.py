@@ -125,7 +125,9 @@ def change_entry(newer: str, older: str, item: dict[str, str], change_type: str,
         "effective_date": item["in_effect"], "published_date": "", "signed_date": "",
         "source": "Wetten.nl — officiële tekstvergelijking",
         "source_url": comparison_url(bwb, newer, older, item["route"]),
-        "subject": f"{subject} ten opzichte van versie {older}", "change_type": change_type,
+        # De versiedata dienen uitsluitend voor de reproduceerbare broncontrole.
+        # Ze zijn geen juridische publicatie- of inwerkingtredingsdatum.
+        "subject": subject, "change_type": change_type,
         "from_version": older, "to_version": newer,
     }
 

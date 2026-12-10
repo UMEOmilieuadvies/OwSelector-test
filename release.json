@@ -1,11 +1,12 @@
 {
-  "version": "1.14-test",
+  "version": "1.15-test",
   "kind": "groot",
-  "released_at": "2026-12-08",
-  "user_notes": [],
+  "released_at": "2026-12-10",
+  "user_notes": [
+    "De artikelhistorie toont nu per artikel het volledige officiële wijzigingenoverzicht, met de bron en datum van inwerkingtreding."
+  ],
   "technical_notes": [
-    "De artikelhistorie vergelijkt nu voor alle twaalf regelingen eenmalig de volledige officiële versiehistorie. Dagelijkse controles raadplegen daarna alleen de officiële versiecatalogus en halen uitsluitend een regelingtekst op als er werkelijk een nieuwe versie is.",
-    "De build bewaakt de volledige dekking van actuele artikelen. Officieel aangekondigde maar nog niet werkende artikelen worden afzonderlijk, met bron- en ingangsgegevens, vastgelegd en niet als ontbrekende historie gepresenteerd."
+    "De bronlaag bewaart per actief artikel de exacte officiële wijzigingstabel van wetten.nl lokaal. Bij een gewijzigde regelingpublicatie wordt alleen de bronlaag van die regeling opnieuw gecontroleerd."
   ],
   "resolved_comment_ids": []
 }
