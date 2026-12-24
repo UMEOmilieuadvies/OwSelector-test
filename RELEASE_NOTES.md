@@ -1174,3 +1174,11 @@
 **Technisch beheer**
 
 - Hervat gecontroleerde artikelbronopbouw na onderbreking en registreert bronmetingen.
+
+## 1.16c-test — 2026-12-24
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Herstart de testbouw begrensd bij tijdelijke uitval van officiële artikelbronnen.
