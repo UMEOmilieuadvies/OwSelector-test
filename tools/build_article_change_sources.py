@@ -322,7 +322,7 @@ def fetch(url: str) -> str:
             if error.code not in {403, 408, 429, 500, 502, 503, 504}:
                 raise
             unavailable = error
-        except URLError as error:
+        except (URLError, TimeoutError) as error:
             unavailable = error
         finally:
             if started is not None:
