@@ -1198,3 +1198,11 @@
 **Technisch beheer**
 
 - Herstart ook bij tijdelijke uitval van de officiële regelingzoekdienst.
+
+## 1.16f-test — 2026-12-24
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Controleert behoud van het vorige herstelpunt bij herpublicatie van dezelfde versie.
