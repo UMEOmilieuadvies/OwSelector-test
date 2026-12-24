@@ -157,7 +157,7 @@ jobs:
           echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_change_source_cache.py
       - name: Automatic source retry permitted
-        if: ${{ failure() && steps.article_sources.outputs.temporary_unavailable == 'true' }}
+        if: ${{ always() && steps.article_sources.outputs.temporary_unavailable == 'true' }}
         run: python tools/check_source_retry.py .source-checkpoint/article-changes.json
       - name: Save article source checkpoint
         if: ${{ always() }}
