@@ -54,6 +54,7 @@ jobs:
           node tests/verify-responsive-layout.mjs
           python tests/verify_nvt_cache_fallback.py
           python tests/verify_regulation_publication_history.py
+          python tests/verify_article_source_resume.py
           if find js -name '*.js' ! -name 'app-config.js' -print0 | xargs -0 grep -qE 'supabase\.co|sb_publishable_'; then
             echo 'Databasegegevens horen uitsluitend in js/app-config.js.'
             exit 1
@@ -120,6 +121,13 @@ jobs:
             --output data/regulation_publication_history.json || true
       - name: Build official regulation publication history
         run: python tools/build_regulation_publication_history.py
+      - name: Restore article source checkpoint
+        uses: actions/cache/restore@v6
+        with:
+          path: .source-checkpoint/article-changes.json
+          key: article-source-checkpoint-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            article-source-checkpoint-v1-
       - name: Retrieve previous official article source cache
         run: |
           curl --fail --silent --show-error \
@@ -135,7 +143,7 @@ jobs:
           # bronrijen van die regeling volledig; anders blijven de eerder
           # geverifieerde gegevens ongemoeid.
           set +e
-          python tools/build_article_change_sources.py --write
+          python tools/build_article_change_sources.py --write --checkpoint .source-checkpoint/article-changes.json
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
@@ -146,6 +154,12 @@ jobs:
           fi
           echo "::warning::Officiële wijzigingstabel tijdelijk onbereikbaar; gebruik uitsluitend de vorige broncache."
           python tests/verify_article_change_source_cache.py
+      - name: Save article source checkpoint
+        if: ${{ always() }}
+        uses: actions/cache/save@v6
+        with:
+          path: .source-checkpoint/article-changes.json
+          key: article-source-checkpoint-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Verify graphs
         run: |
           python tests/verify_regulation_catalog.py
