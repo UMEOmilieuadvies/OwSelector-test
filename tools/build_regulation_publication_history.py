@@ -17,6 +17,7 @@ from io import BytesIO
 from html import unescape
 from pathlib import Path
 from urllib.parse import quote
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,6 +98,10 @@ def iso_date(value: object) -> str:
     return ""
 
 
+class OfficialSourceUnavailable(RuntimeError):
+    """Tijdelijke onbereikbaarheid van een officiële bron."""
+
+
 def fetch_bytes(url: str) -> bytes:
     request = Request(url, headers={"User-Agent": "OwSelector-official-history/1.0"})
     last_error: Exception | None = None
@@ -107,11 +112,17 @@ def fetch_bytes(url: str) -> bytes:
         try:
             with urlopen(request, timeout=75) as response:  # nosec B310: fixed official hosts
                 return response.read()
-        except Exception as error:
+        except HTTPError as error:
+            if error.code not in {408, 429, 500, 502, 503, 504}:
+                raise
             last_error = error
             if attempt < 3:
                 time.sleep(2 * (attempt + 1))
-    raise RuntimeError(f"Officiële bron bleef onbereikbaar: {last_error}")
+        except (URLError, TimeoutError) as error:
+            last_error = error
+            if attempt < 3:
+                time.sleep(2 * (attempt + 1))
+    raise OfficialSourceUnavailable(f"Officiële bron bleef onbereikbaar: {last_error}")
 
 
 def fetch(url: str) -> str:
@@ -345,4 +356,8 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except OfficialSourceUnavailable as error:
+        print(f"OFFICIAL_SOURCE_UNAVAILABLE: {error}", flush=True)
+        raise SystemExit(75) from error

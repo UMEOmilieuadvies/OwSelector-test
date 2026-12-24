@@ -55,6 +55,7 @@ jobs:
           python tests/verify_nvt_cache_fallback.py
           python tests/verify_regulation_publication_history.py
           python tests/verify_article_source_resume.py
+          python tests/verify_regulation_source_retry.py
           if find js -name '*.js' ! -name 'app-config.js' -print0 | xargs -0 grep -qE 'supabase\.co|sb_publishable_'; then
             echo 'Databasegegevens horen uitsluitend in js/app-config.js.'
             exit 1
@@ -119,8 +120,6 @@ jobs:
           curl --fail --silent --show-error \
             https://umeomilieuadvies.github.io/OwSelector-test/data/regulation_publication_history.json \
             --output data/regulation_publication_history.json || true
-      - name: Build official regulation publication history
-        run: python tools/build_regulation_publication_history.py
       - name: Restore article source checkpoint
         uses: actions/cache/restore@v6
         with:
@@ -128,6 +127,18 @@ jobs:
           key: article-source-checkpoint-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             article-source-checkpoint-v1-
+      - name: Build official regulation publication history
+        id: regulation_sources
+        run: |
+          set +e
+          python tools/build_regulation_publication_history.py
+          status=$?
+          set -e
+          if [ "$status" -eq 75 ]; then
+            python tools/check_source_retry.py .source-checkpoint/article-changes.json --record-failure
+            echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
       - name: Retrieve previous official article source cache
         run: |
           curl --fail --silent --show-error \
@@ -157,7 +168,7 @@ jobs:
           echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_change_source_cache.py
       - name: Automatic source retry permitted
-        if: ${{ always() && steps.article_sources.outputs.temporary_unavailable == 'true' }}
+        if: ${{ always() && (steps.article_sources.outputs.temporary_unavailable == 'true' || steps.regulation_sources.outputs.temporary_unavailable == 'true') }}
         run: python tools/check_source_retry.py .source-checkpoint/article-changes.json
       - name: Save article source checkpoint
         if: ${{ always() }}
