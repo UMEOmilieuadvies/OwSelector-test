@@ -2,6 +2,7 @@ import json
 import sys
 import tempfile
 import time
+import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
@@ -80,5 +81,9 @@ with tempfile.TemporaryDirectory() as directory:
         calls.clear()
         source.main()
         assert len(calls) == len(records), 'Nieuwe regelingpublicatie moet alle artikelen verversen'
+    for expected in range(1, 7):
+        subprocess.run([sys.executable, str(ROOT / 'tools' / 'check_source_retry.py'), str(checkpoint), '--record-failure'], check=True)
+        decision = subprocess.run([sys.executable, str(ROOT / 'tools' / 'check_source_retry.py'), str(checkpoint)], capture_output=True)
+        assert (decision.returncode == 0) == (expected <= 5), f'Verkeerd herstartbesluit bij fout {expected}'
 
 print('Hervatting, bronuitval en wijziging van brongegevens gecontroleerd.')
