@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   retry:
-    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3 }}
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - name: Retry only a temporary source outage
@@ -20,11 +20,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          marker=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[] | select(.name == "build") | .steps[] | select(.name == "Temporary official source outage" and .conclusion == "failure") | .name')
-          if [ -z "$marker" ]; then
-            echo 'Geen tijdelijke bronuitval; niet automatisch herstarten.'
+          job=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[] | select(.name == "build")')
+          if ! echo "$job" | jq -e 'any(.steps[]; .name == "Automatic source retry permitted" and .conclusion == "success") and any(.steps[]; .name == "Save article source checkpoint" and .conclusion == "success")' > /dev/null; then
+            echo 'Geen herstart: bronfout niet tijdelijk, limiet bereikt of controlepunt niet opgeslagen.'
             exit 0
           fi
-          echo 'Tijdelijke bronuitval: probeer na twee minuten opnieuw met opgeslagen voortgang.'
+          echo 'Tijdelijke bronuitval: herstart na twee minuten met opgeslagen voortgang; maximaal vijf herstarts zonder nieuwe voortgang.'
           sleep 120
           gh run rerun "$RUN_ID" --failed
