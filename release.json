@@ -1,10 +1,10 @@
 {
-  "version": "1.16c-test",
+  "version": "1.16d-test",
   "kind": "klein",
   "released_at": "2026-12-24",
   "user_notes": [],
   "technical_notes": [
-    "Herstart de testbouw begrensd bij tijdelijke uitval van officiële artikelbronnen."
+    "Hervat broncontrole ook na een publicatie met gecontroleerde terugvalcache."
   ],
   "resolved_comment_ids": []
 }
