@@ -1182,3 +1182,11 @@
 **Technisch beheer**
 
 - Herstart de testbouw begrensd bij tijdelijke uitval van officiële artikelbronnen.
+
+## 1.16d-test — 2026-12-24
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Hervat broncontrole ook na een publicatie met gecontroleerde terugvalcache.
