@@ -56,6 +56,7 @@ jobs:
           python tests/verify_regulation_publication_history.py
           python tests/verify_article_source_resume.py
           python tests/verify_regulation_source_retry.py
+          python tests/verify_same_release_ref.py
           if find js -name '*.js' ! -name 'app-config.js' -print0 | xargs -0 grep -qE 'supabase\.co|sb_publishable_'; then
             echo 'Databasegegevens horen uitsluitend in js/app-config.js.'
             exit 1
