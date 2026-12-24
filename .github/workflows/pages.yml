@@ -137,6 +137,7 @@ jobs:
             cp previous_article_change_sources.json data/article_change_sources.json
           fi
       - name: Build official article change sources
+        id: article_sources
         run: |
           # Voor elk artikel wordt de eigen officiële tabel vastgelegd. Bij
           # een nieuwe (ook toekomstige) regelingpublicatie vernieuwen we de
@@ -153,7 +154,11 @@ jobs:
             exit "$status"
           fi
           echo "::warning::Officiële wijzigingstabel tijdelijk onbereikbaar; gebruik uitsluitend de vorige broncache."
+          echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_change_source_cache.py
+      - name: Temporary official source outage
+        if: ${{ failure() && steps.article_sources.outputs.temporary_unavailable == 'true' }}
+        run: exit 1
       - name: Save article source checkpoint
         if: ${{ always() }}
         uses: actions/cache/save@v6
