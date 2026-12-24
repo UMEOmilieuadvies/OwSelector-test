@@ -1,0 +1,30 @@
+name: Retry temporary official source outage
+
+on:
+  workflow_run:
+    workflows: ["Build and deploy OwSelector to GitHub Pages"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3 }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retry only a temporary source outage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          marker=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[] | select(.name == "build") | .steps[] | select(.name == "Temporary official source outage" and .conclusion == "failure") | .name')
+          if [ -z "$marker" ]; then
+            echo 'Geen tijdelijke bronuitval; niet automatisch herstarten.'
+            exit 0
+          fi
+          echo 'Tijdelijke bronuitval: probeer na twee minuten opnieuw met opgeslagen voortgang.'
+          sleep 120
+          gh run rerun "$RUN_ID" --failed
