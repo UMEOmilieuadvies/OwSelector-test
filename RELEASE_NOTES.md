@@ -1190,3 +1190,11 @@
 **Technisch beheer**
 
 - Hervat broncontrole ook na een publicatie met gecontroleerde terugvalcache.
+
+## 1.16e-test — 2026-12-24
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Herstart ook bij tijdelijke uitval van de officiële regelingzoekdienst.
