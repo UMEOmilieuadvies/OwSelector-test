@@ -1,10 +1,10 @@
 {
-  "version": "1.16e-test",
+  "version": "1.16f-test",
   "kind": "klein",
   "released_at": "2026-12-24",
   "user_notes": [],
   "technical_notes": [
-    "Herstart ook bij tijdelijke uitval van de officiële regelingzoekdienst."
+    "Controleert behoud van het vorige herstelpunt bij herpublicatie van dezelfde versie."
   ],
   "resolved_comment_ids": []
 }
