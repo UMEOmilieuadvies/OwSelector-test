@@ -1,10 +1,10 @@
 {
-  "version": "1.16b-test",
+  "version": "1.16c-test",
   "kind": "klein",
   "released_at": "2026-12-24",
   "user_notes": [],
   "technical_notes": [
-    "Hervat gecontroleerde artikelbronopbouw na onderbreking en registreert bronmetingen."
+    "Herstart de testbouw begrensd bij tijdelijke uitval van officiële artikelbronnen."
   ],
   "resolved_comment_ids": []
 }
