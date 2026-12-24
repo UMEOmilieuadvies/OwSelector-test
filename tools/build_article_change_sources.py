@@ -65,10 +65,10 @@ def metrics_text() -> str:
             f"{values['failures']} mislukt, gemiddelde verzoekduur {mean:.2f} s.")
 
 
-def save_checkpoint(path: Path, entries: dict) -> None:
+def save_checkpoint(path: Path, entries: dict, failures: int) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + '.tmp')
-    temporary.write_text(json.dumps({"schema_version": 1, "articles": entries}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    temporary.write_text(json.dumps({"schema_version": 1, "articles": entries, "consecutive_source_failures": failures}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     os.replace(temporary, path)
 
 
@@ -415,6 +415,10 @@ def main() -> int:
     checkpoints = checkpoint_data.get('articles', {}) if checkpoint_data.get('schema_version') == 1 else {}
     if not isinstance(checkpoints, dict):
         checkpoints = {}
+    prior_failures = checkpoint_data.get('consecutive_source_failures', 0)
+    if not isinstance(prior_failures, int) or prior_failures < 0:
+        prior_failures = 0
+    new_results = 0
 
     for regulation in requested:
         current = [(key, record) for key, record in records.items() if record.get("regulation") == regulation]
@@ -457,15 +461,20 @@ def main() -> int:
                     overview.update({"history_digest": digest, "regulation": regulation, "article": record.get("article", "")})
                     source_articles[key] = overview
                     checkpoints[key] = {**overview, 'publication_digest': current_publication_digest}
+                    new_results += 1
                     if position == len(pending) or position % 25 == 0:
                         if args.checkpoint:
-                            save_checkpoint(args.checkpoint, checkpoints)
+                            save_checkpoint(args.checkpoint, checkpoints, prior_failures)
                         print(f"{regulation}: {position}/{len(pending)} officiële artikelbronnen gecontroleerd.", flush=True)
                         print(metrics_text(), flush=True)
+            except OfficialSourceUnavailable:
+                prior_failures = 1 if new_results else prior_failures + 1
+                print(f"Hervatting: {new_results} nieuwe artikelbronnen opgeslagen; opeenvolgende bronfouten sinds voortgang: {prior_failures}.", flush=True)
+                raise
             finally:
                 executor.shutdown(wait=True, cancel_futures=True)
                 if args.checkpoint:
-                    save_checkpoint(args.checkpoint, checkpoints)
+                    save_checkpoint(args.checkpoint, checkpoints, prior_failures)
                 print(metrics_text(), flush=True)
 
         exact_count = sum(1 for key, _ in current if isinstance(source_articles.get(key), dict) and source_articles[key].get("verification") == "official_article_change_overview")
