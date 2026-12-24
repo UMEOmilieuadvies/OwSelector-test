@@ -1,10 +1,10 @@
 {
-  "version": "1.16d-test",
+  "version": "1.16e-test",
   "kind": "klein",
   "released_at": "2026-12-24",
   "user_notes": [],
   "technical_notes": [
-    "Hervat broncontrole ook na een publicatie met gecontroleerde terugvalcache."
+    "Herstart ook bij tijdelijke uitval van de officiële regelingzoekdienst."
   ],
   "resolved_comment_ids": []
 }
