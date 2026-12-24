@@ -156,9 +156,9 @@ jobs:
           echo "::warning::Officiële wijzigingstabel tijdelijk onbereikbaar; gebruik uitsluitend de vorige broncache."
           echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_change_source_cache.py
-      - name: Temporary official source outage
+      - name: Automatic source retry permitted
         if: ${{ failure() && steps.article_sources.outputs.temporary_unavailable == 'true' }}
-        run: exit 1
+        run: python tools/check_source_retry.py .source-checkpoint/article-changes.json
       - name: Save article source checkpoint
         if: ${{ always() }}
         uses: actions/cache/save@v6
