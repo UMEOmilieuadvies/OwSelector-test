@@ -1,10 +1,10 @@
 {
-  "version": "1.16a-test",
+  "version": "1.16b-test",
   "kind": "klein",
-  "released_at": "2026-12-10",
+  "released_at": "2026-12-24",
   "user_notes": [],
   "technical_notes": [
-    "Wijzigingsmeldingen gebruiken nu uitsluitend de via de omgevingsconfiguratie toegewezen browseropslag; test en productie kunnen deze status niet meer delen."
+    "Hervat gecontroleerde artikelbronopbouw na onderbreking en registreert bronmetingen."
   ],
   "resolved_comment_ids": []
 }

@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import threading
@@ -52,6 +53,23 @@ DATE = re.compile(r"^\d{2}-\d{2}-\d{4}$")
 REQUEST_INTERVAL_SECONDS = 0.5
 _REQUEST_LOCK = threading.Lock()
 _NEXT_REQUEST_AT = 0.0
+_METRICS_LOCK = threading.Lock()
+_METRICS = {"attempts": 0, "success": 0, "failures": 0, "seconds": 0.0}
+
+
+def metrics_text() -> str:
+    with _METRICS_LOCK:
+        values = dict(_METRICS)
+    mean = values["seconds"] / values["attempts"] if values["attempts"] else 0
+    return (f"Bronmetingen: {values['attempts']} verzoeken, {values['success']} geslaagd, "
+            f"{values['failures']} mislukt, gemiddelde verzoekduur {mean:.2f} s.")
+
+
+def save_checkpoint(path: Path, entries: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.tmp')
+    temporary.write_text(json.dumps({"schema_version": 1, "articles": entries}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    os.replace(temporary, path)
 
 
 class OfficialSourceUnavailable(RuntimeError):
@@ -283,6 +301,8 @@ def fetch(url: str) -> str:
     request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
     unavailable: Exception | None = None
     for attempt in range(4):
+        started = None
+        success = False
         try:
             global _NEXT_REQUEST_AT
             with _REQUEST_LOCK:
@@ -291,8 +311,11 @@ def fetch(url: str) -> str:
                 _NEXT_REQUEST_AT = max(now, _NEXT_REQUEST_AT) + REQUEST_INTERVAL_SECONDS
             if pause:
                 time.sleep(pause)
+            started = time.monotonic()
             with urlopen(request, timeout=60) as response:  # nosec B310: vaste officiële host
-                return response.read().decode("utf-8", "replace")
+                body = response.read().decode("utf-8", "replace")
+            success = True
+            return body
         except HTTPError as error:
             # 403 is bij deze publieke bron in de praktijk een tijdelijke
             # rate-limit/WAF-reactie. Een inhoudelijke bronfout blijft een fout.
@@ -301,6 +324,12 @@ def fetch(url: str) -> str:
             unavailable = error
         except URLError as error:
             unavailable = error
+        finally:
+            if started is not None:
+                with _METRICS_LOCK:
+                    _METRICS['attempts'] += 1
+                    _METRICS['success' if success else 'failures'] += 1
+                    _METRICS['seconds'] += time.monotonic() - started
         if attempt < 3:
             time.sleep(2 ** (attempt + 1))
     raise OfficialSourceUnavailable(f"{url}: {unavailable}")
@@ -359,6 +388,7 @@ def main() -> int:
     parser.add_argument("--regulation", action="append", default=[])
     parser.add_argument("--workers", type=int, default=2, help="maximaal aantal gelijktijdige officiële bronverzoeken (standaard 2)")
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--checkpoint", type=Path, help="Afzonderlijke hervatbare controlevoortgang, niet voor publicatie")
     args = parser.parse_args()
 
     history = load_json(args.history)
@@ -381,6 +411,10 @@ def main() -> int:
     if migrated:
         print(f"{migrated} bestaande artikeloverzichten zijn naar unieke juridische brongebeurtenissen omgezet.", flush=True)
     publication_history = load_json(ROOT / "data" / "regulation_publication_history.json").get("entries", {})
+    checkpoint_data = load_json(args.checkpoint) if args.checkpoint else {}
+    checkpoints = checkpoint_data.get('articles', {}) if checkpoint_data.get('schema_version') == 1 else {}
+    if not isinstance(checkpoints, dict):
+        checkpoints = {}
 
     for regulation in requested:
         current = [(key, record) for key, record in records.items() if record.get("regulation") == regulation]
@@ -395,23 +429,44 @@ def main() -> int:
         for key, record in sorted(current):
             digest = record_digest(record)
             cached = source_articles.get(key)
+            resumed = checkpoints.get(key)
+            if (isinstance(resumed, dict) and resumed.get('publication_digest') == current_publication_digest
+                    and resumed.get('history_digest') == digest
+                    and resumed.get('official_url') == record.get('official_url')
+                    and resumed.get('verification') == 'official_article_change_overview'
+                    and isinstance(resumed.get('entries'), list) and resumed['entries']
+                    and resumed['entries'] == canonical_change_events(resumed['entries'])):
+                source_articles[key] = resumed
+                continue
             if not refresh_for_publication and isinstance(cached, dict) and cached.get("history_digest") == digest and cached.get("verification") == "official_article_change_overview":
                 continue
             pending.append((key, record, digest))
         if pending:
             print(f"{regulation}: {len(pending)} van {len(current)} officiële artikelbronnen worden gecontroleerd.", flush=True)
-            with ThreadPoolExecutor(max_workers=args.workers) as executor:
+            executor = ThreadPoolExecutor(max_workers=args.workers)
+            try:
                 futures = {executor.submit(overview_for_record, record): (key, record, digest) for key, record, digest in pending}
                 for position, future in enumerate(as_completed(futures), start=1):
                     key, record, digest = futures[future]
                     try:
                         overview = future.result()
+                    except OfficialSourceUnavailable as error:
+                        raise OfficialSourceUnavailable(f"{regulation} {key}: officiële artikelbron niet leesbaar: {error}") from error
                     except RuntimeError as error:
                         raise RuntimeError(f"{regulation} {key}: officiële artikelbron niet leesbaar: {error}") from error
                     overview.update({"history_digest": digest, "regulation": regulation, "article": record.get("article", "")})
                     source_articles[key] = overview
+                    checkpoints[key] = {**overview, 'publication_digest': current_publication_digest}
                     if position == len(pending) or position % 25 == 0:
+                        if args.checkpoint:
+                            save_checkpoint(args.checkpoint, checkpoints)
                         print(f"{regulation}: {position}/{len(pending)} officiële artikelbronnen gecontroleerd.", flush=True)
+                        print(metrics_text(), flush=True)
+            finally:
+                executor.shutdown(wait=True, cancel_futures=True)
+                if args.checkpoint:
+                    save_checkpoint(args.checkpoint, checkpoints)
+                print(metrics_text(), flush=True)
 
         exact_count = sum(1 for key, _ in current if isinstance(source_articles.get(key), dict) and source_articles[key].get("verification") == "official_article_change_overview")
         coverage[regulation] = {
