@@ -20,7 +20,7 @@ async function dismissReleaseWelcome(page) {
   }
   const regulationUpdate = page.locator('#regulationUpdateModal[open]');
   if (await regulationUpdate.isVisible().catch(() => false)) {
-    const changes = await regulationUpdate.loc('#regulationUpdateChanges').innerText();
+    const changes = await regulationUpdate.locator('#regulationUpdateChanges').innerText();
     if (!changes.includes('Officiële wijzigingen')) {
       throw new Error('De melding over nieuwe regels bevat geen officiële wijzigingsinformatie.');
     }
