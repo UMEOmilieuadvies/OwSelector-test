@@ -13,13 +13,13 @@ records = {f'BAL:{i}': {'regulation': 'BAL', 'verification': 'official_text_comp
                         'official_url': f'https://wetten.overheid.nl/item/{i}', 'article': str(i)}
            for i in range(4)}
 calls = []
-fail = True
+fail = '1'
 
 
 def get_overview(record):
     calls.append(record['official_url'])
     time.sleep(0.03)
-    if fail and record['article'] == '1':
+    if fail and record['article'] == fail:
         raise source.OfficialSourceUnavailable('tijdelijk onbereikbaar')
     return {'official_url': record['official_url'], 'overview_url': record['official_url'] + '/informatie',
             'verification': 'official_article_change_overview',
@@ -41,11 +41,30 @@ with tempfile.TemporaryDirectory() as directory:
         else:
             raise AssertionError('Bronuitval moet herkenbaar blijven')
         assert not output.exists(), 'Onvolledige gegevens mogen niet gepubliceerd worden'
-        saved = json.loads(checkpoint.read_text(encoding='utf-8'))['articles']
+        state = json.loads(checkpoint.read_text(encoding='utf-8'))
+        assert state['consecutive_source_failures'] == 1
+        saved = state['articles']
         assert 'BAL:0' in saved and 'BAL:1' not in saved
         assert len(calls) <= 3, 'Wachtrij is niet gestopt'
         calls.clear()
-        fail = False
+        try:
+            source.main()
+        except source.OfficialSourceUnavailable:
+            pass
+        else:
+            raise AssertionError('Tweede bronuitval moet herkenbaar blijven')
+        assert json.loads(checkpoint.read_text(encoding='utf-8'))['consecutive_source_failures'] == 2
+        calls.clear()
+        fail = '2'
+        try:
+            source.main()
+        except source.OfficialSourceUnavailable:
+            pass
+        else:
+            raise AssertionError('Bronuitval na voortgang moet herkenbaar blijven')
+        assert json.loads(checkpoint.read_text(encoding='utf-8'))['consecutive_source_failures'] == 1, 'Voortgang moet de foutteller resetten'
+        calls.clear()
+        fail = None
         source.main()
         assert records['BAL:0']['official_url'] not in calls, 'Gecontroleerd artikel moet worden hervat'
         assert json.loads(output.read_text(encoding='utf-8'))['coverage']['BAL']['complete']
