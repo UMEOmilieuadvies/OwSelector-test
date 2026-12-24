@@ -68,6 +68,7 @@ with tempfile.TemporaryDirectory() as directory:
         source.main()
         assert records['BAL:0']['official_url'] not in calls, 'Gecontroleerd artikel moet worden hervat'
         assert json.loads(output.read_text(encoding='utf-8'))['coverage']['BAL']['complete']
+        assert json.loads(checkpoint.read_text(encoding='utf-8'))['consecutive_source_failures'] == 0
         records['BAL:0']['official_url'] += '/changed'
         history.write_text(json.dumps({'articles': records}), encoding='utf-8')
         calls.clear()
