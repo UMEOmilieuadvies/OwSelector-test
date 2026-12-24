@@ -1166,3 +1166,11 @@
 **Technisch beheer**
 
 - Wijzigingsmeldingen gebruiken nu uitsluitend de via de omgevingsconfiguratie toegewezen browseropslag; test en productie kunnen deze status niet meer delen.
+
+## 1.16b-test — 2026-12-24
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Hervat gecontroleerde artikelbronopbouw na onderbreking en registreert bronmetingen.
