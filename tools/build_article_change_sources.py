@@ -504,8 +504,12 @@ def main() -> int:
         args.output.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         print(f"Officiële artikelbronnen geschreven: {len(source_articles)} exacte artikeloverzichten.")
     if args.checkpoint:
-        save_checkpoint(args.checkpoint, checkpoints, 0)
-        print('Broncontrole voltooid; teller voor bronuitval teruggezet.', flush=True)
+        failures = prior_failures if os.environ.get('OWZ_HISTORY_SOURCE_UNAVAILABLE') == 'true' and not new_results else 0
+        save_checkpoint(args.checkpoint, checkpoints, failures)
+        if failures:
+            print(f'Artikelbronnen voltooid; eerdere bronfoutteller blijft {failures} omdat de artikelhistorie nog onbereikbaar is.', flush=True)
+        else:
+            print('Broncontrole voltooid; teller voor bronuitval teruggezet.', flush=True)
     return 0
 
 
