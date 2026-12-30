@@ -1214,3 +1214,11 @@
 **Technisch beheer**
 
 - Herstart bij tijdelijke verbindingsfouten in artikelhistorie en slaat smoketest over wanneer geen testpublicatie plaatsvond.
+
+## 1.16h-test — 2026-12-30
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Herkent aangekondigde sterartikelen met een eigen officiële bron naast geldende gelijkgenummerde artikelen.
