@@ -56,6 +56,11 @@ def fingerprint(text: str) -> str:
     return hashlib.sha256(clean(text).encode("utf-8")).hexdigest()
 
 
+def route_from_anchor(anchor: str) -> str:
+    """HTML-scheidingstekens worden paden; numerieke bron-ID's blijven intact."""
+    return re.sub(r"_(?=[A-Za-z])", "/", anchor)
+
+
 def article_metadata_from_html(html: str) -> dict[str, dict[str, str]]:
     """Lees routes, stabiele Wetten.nl-ID's en tekstvingerafdrukken uit één versie."""
     markers = list(re.finditer(r'<div class="artikel" id="([^"]+)">', html))
@@ -78,7 +83,7 @@ def article_metadata_from_html(html: str) -> dict[str, dict[str, str]]:
         text = clean(unescape(re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<[^>]+>", " ", block, flags=re.I)))
         result[number] = {
             "number": number,
-            "route": route.replace("_", "/"),
+            "route": route_from_anchor(route),
             # Een regelingversie kan ook een artikel bevatten dat officieel
             # bekend is gemaakt maar nog niet in werking is getreden. Het
             # artikel hoort dan wel in de controle, maar zonder verzonnen datum.
@@ -98,6 +103,9 @@ def regulation_snapshot(regulation: dict, version: str, cache_dir: Path) -> dict
     cached = load_json(path, {})
     articles = cached.get("articles") if cached.get("snapshot_schema") == SNAPSHOT_SCHEMA and cached.get("bwb") == regulation["bwb"] and cached.get("version") == version else None
     if isinstance(articles, dict) and articles:
+        for item in articles.values():
+            if isinstance(item, dict) and isinstance(item.get("route"), str):
+                item["route"] = route_from_anchor(item["route"].replace("/", "_"))
         return articles
     articles = article_metadata_from_html(fetch(official_page(regulation["bwb"], version)))
     if not articles:
@@ -230,6 +238,21 @@ def incremental(regulation: dict, current_version: str, records: dict[str, dict]
     old_coverage = coverage.get(regulation["id"], {})
     if not old_coverage.get("complete") or not isinstance(old_state.get("articles"), dict):
         raise RuntimeError(f"{regulation['id']}: volledige basisvergelijking ontbreekt; voer eerst --full-backfill uit.")
+    # Oudere opnames vervingen ook bron-ID's zoals _1 door /1. Herstel alleen
+    # records waarvan de URL exact bij diezelfde bewaarde route en versie past.
+    for item in old_state["articles"].values():
+        if not isinstance(item, dict) or not isinstance(item.get("route"), str):
+            continue
+        old_route = item["route"]
+        fixed_route = route_from_anchor(old_route.replace("/", "_"))
+        if fixed_route == old_route:
+            continue
+        key = f"{regulation['id']}:{str(item.get('number', '')).lower()}"
+        record = records.get(key)
+        if not isinstance(record, dict) or record.get("official_url") != official_page(regulation["bwb"], old_coverage["current_version"], old_route):
+            raise RuntimeError(f"{key}: eerdere officiële route kan niet veilig worden hersteld.")
+        record["official_url"] = official_page(regulation["bwb"], old_coverage["current_version"], fixed_route)
+        item["route"] = fixed_route
     if old_coverage.get("current_version") == current_version:
         stored_items = {
             str(item.get("number", "")).lower(): item

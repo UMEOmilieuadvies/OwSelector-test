@@ -1222,3 +1222,11 @@
 **Technisch beheer**
 
 - Herkent aangekondigde sterartikelen met een eigen officiële bron naast geldende gelijkgenummerde artikelen.
+
+## 1.16i-test — 2026-12-30
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Behoudt officiële onderdelen met numerieke suffixen in artikelhistorieroutes en herstelt oude routes gecontroleerd.
