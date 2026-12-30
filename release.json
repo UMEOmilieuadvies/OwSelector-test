@@ -1,10 +1,10 @@
 {
-  "version": "1.16f-test",
+  "version": "1.16g-test",
   "kind": "klein",
-  "released_at": "2026-12-24",
+  "released_at": "2026-12-30",
   "user_notes": [],
   "technical_notes": [
-    "Controleert behoud van het vorige herstelpunt bij herpublicatie van dezelfde versie."
+    "Herstart bij tijdelijke verbindingsfouten in artikelhistorie en slaat smoketest over wanneer geen testpublicatie plaatsvond."
   ],
   "resolved_comment_ids": []
 }

@@ -44,7 +44,7 @@ def fetch(url: str) -> str:
         if error.code in {408, 429, 500, 502, 503, 504}:
             raise OfficialSourceUnavailable(f"{url}: HTTP {error.code}") from error
         raise
-    except URLError as error:
+    except (URLError, TimeoutError, ConnectionError) as error:
         raise OfficialSourceUnavailable(f"{url}: {error}") from error
 
 

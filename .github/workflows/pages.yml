@@ -55,6 +55,7 @@ jobs:
           python tests/verify_nvt_cache_fallback.py
           python tests/verify_regulation_publication_history.py
           python tests/verify_article_source_resume.py
+          python tests/verify_article_history_source_fallback.py
           python tests/verify_regulation_source_retry.py
           python tests/verify_same_release_ref.py
           if find js -name '*.js' ! -name 'app-config.js' -print0 | xargs -0 grep -qE 'supabase\.co|sb_publishable_'; then
@@ -93,7 +94,15 @@ jobs:
           else
             echo "Geen bruikbare gepubliceerde artikelhistorie; gebruik gecontroleerde basisset uit de checkout."
           fi
+      - name: Restore article source checkpoint
+        uses: actions/cache/restore@v6
+        with:
+          path: .source-checkpoint/article-changes.json
+          key: article-source-checkpoint-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            article-source-checkpoint-v1-
       - name: Verify and build article history from official texts
+        id: history_sources
         run: |
           # Vergelijk éénmalig alle officiële regelingversies in de basisset.
           # Daarna controleert deze stap uitsluitend de versiecatalogus en haalt
@@ -113,6 +122,7 @@ jobs:
             exit "$status"
           fi
           echo "::warning::Officiële artikelbron tijdelijk onbereikbaar; gebruik uitsluitend de volledige geverifieerde historie uit de checkout."
+          echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_history_cache.py \
             --history data/article_history.json \
             --all-current-articles
@@ -121,13 +131,6 @@ jobs:
           curl --fail --silent --show-error \
             https://umeomilieuadvies.github.io/OwSelector-test/data/regulation_publication_history.json \
             --output data/regulation_publication_history.json || true
-      - name: Restore article source checkpoint
-        uses: actions/cache/restore@v6
-        with:
-          path: .source-checkpoint/article-changes.json
-          key: article-source-checkpoint-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            article-source-checkpoint-v1-
       - name: Build official regulation publication history
         id: regulation_sources
         run: |
@@ -150,6 +153,8 @@ jobs:
           fi
       - name: Build official article change sources
         id: article_sources
+        env:
+          OWZ_HISTORY_SOURCE_UNAVAILABLE: ${{ steps.history_sources.outputs.temporary_unavailable }}
         run: |
           # Voor elk artikel wordt de eigen officiële tabel vastgelegd. Bij
           # een nieuwe (ook toekomstige) regelingpublicatie vernieuwen we de
@@ -169,8 +174,16 @@ jobs:
           echo "temporary_unavailable=true" >> "$GITHUB_OUTPUT"
           python tests/verify_article_change_source_cache.py
       - name: Automatic source retry permitted
-        if: ${{ always() && (steps.article_sources.outputs.temporary_unavailable == 'true' || steps.regulation_sources.outputs.temporary_unavailable == 'true') }}
-        run: python tools/check_source_retry.py .source-checkpoint/article-changes.json
+        if: ${{ always() && (steps.history_sources.outputs.temporary_unavailable == 'true' || steps.article_sources.outputs.temporary_unavailable == 'true' || steps.regulation_sources.outputs.temporary_unavailable == 'true') }}
+        env:
+          HISTORY_UNAVAILABLE: ${{ steps.history_sources.outputs.temporary_unavailable }}
+          ARTICLES_UNAVAILABLE: ${{ steps.article_sources.outputs.temporary_unavailable }}
+          REGULATION_UNAVAILABLE: ${{ steps.regulation_sources.outputs.temporary_unavailable }}
+        run: |
+          if [ "$HISTORY_UNAVAILABLE" = true ] && [ "$ARTICLES_UNAVAILABLE" != true ] && [ "$REGULATION_UNAVAILABLE" != true ]; then
+            python tools/check_source_retry.py .source-checkpoint/article-changes.json --record-failure
+          fi
+          python tools/check_source_retry.py .source-checkpoint/article-changes.json
       - name: Save article source checkpoint
         if: ${{ always() }}
         uses: actions/cache/save@v6

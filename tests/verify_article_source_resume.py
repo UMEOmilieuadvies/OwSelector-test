@@ -70,6 +70,14 @@ with tempfile.TemporaryDirectory() as directory:
         assert records['BAL:0']['official_url'] not in calls, 'Gecontroleerd artikel moet worden hervat'
         assert json.loads(output.read_text(encoding='utf-8'))['coverage']['BAL']['complete']
         assert json.loads(checkpoint.read_text(encoding='utf-8'))['consecutive_source_failures'] == 0
+        state = json.loads(checkpoint.read_text(encoding='utf-8'))
+        state['consecutive_source_failures'] = 3
+        checkpoint.write_text(json.dumps(state), encoding='utf-8')
+        with patch.dict('os.environ', {'OWZ_HISTORY_SOURCE_UNAVAILABLE': 'true'}):
+            calls.clear()
+            source.main()
+        assert not calls, 'Reeds gecontroleerde artikelen moeten behouden blijven'
+        assert json.loads(checkpoint.read_text(encoding='utf-8'))['consecutive_source_failures'] == 3, 'Geen voortgang mag de foutteller niet resetten'
         records['BAL:0']['official_url'] += '/changed'
         history.write_text(json.dumps({'articles': records}), encoding='utf-8')
         calls.clear()

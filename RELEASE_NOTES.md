@@ -1206,3 +1206,11 @@
 **Technisch beheer**
 
 - Controleert behoud van het vorige herstelpunt bij herpublicatie van dezelfde versie.
+
+## 1.16g-test — 2026-12-30
+
+**Kleine wijziging.**
+
+**Technisch beheer**
+
+- Herstart bij tijdelijke verbindingsfouten in artikelhistorie en slaat smoketest over wanneer geen testpublicatie plaatsvond.
