@@ -23,7 +23,7 @@ jobs:
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           job=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate --jq '.jobs[] | select(.name == "build")')
-          if ! echo "$job" | jq -e 'any(.steps[]; .name == "Automatic source retry permitted" and .conclusion == "success") and any(.steps[]; .name == "Save article source checkpoint" and .conclusion == "success")' > /dev/null; then
+          if ! echo "$job" | jq -e 'any(.steps[]; .name == "Automatic source retry permitted" and .conclusion == "success") and any(.steps[]; .name == "Save article source checkpoint" and .conclusion == "success") and all(.steps[]; .conclusion != "failure" or (.name == "Verify and build article history from official texts" or .name == "Build official regulation publication history" or .name == "Build official article change sources"))' > /dev/null; then
             echo 'Geen herstart: bronfout niet tijdelijk, limiet bereikt of controlepunt niet opgeslagen.'
             exit 0
           fi
