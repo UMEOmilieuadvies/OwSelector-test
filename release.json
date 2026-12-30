@@ -1,10 +1,10 @@
 {
-  "version": "1.16g-test",
+  "version": "1.16h-test",
   "kind": "klein",
   "released_at": "2026-12-30",
   "user_notes": [],
   "technical_notes": [
-    "Herstart bij tijdelijke verbindingsfouten in artikelhistorie en slaat smoketest over wanneer geen testpublicatie plaatsvond."
+    "Herkent aangekondigde sterartikelen met een eigen officiële bron naast geldende gelijkgenummerde artikelen."
   ],
   "resolved_comment_ids": []
 }

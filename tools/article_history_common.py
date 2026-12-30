@@ -57,7 +57,7 @@ def not_yet_in_force_articles(source_xml: Path) -> dict[str, dict[str, str]]:
         if not element.tag.endswith("artikel") or element.attrib.get("status") != "nogniet":
             continue
         label = clean(element.attrib.get("label", ""))
-        match = re.fullmatch(r"Artikel\s+([0-9][0-9a-z]*(?:\.[0-9a-z]+)*)", label, re.I)
+        match = re.fullmatch(r"Artikel\s+([0-9][0-9a-z]*(?:\.[0-9a-z]+)*\*?)", label, re.I)
         if not match:
             continue
         number = match.group(1).lower()
