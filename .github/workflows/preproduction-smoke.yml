@@ -6,6 +6,7 @@ on:
     types: [completed]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -14,25 +15,45 @@ concurrency:
 
 jobs:
   smoke:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: Stop when the deployment workflow failed
+      - name: Check whether test site was deployed
+        id: deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
-          node -e "const e=require(process.env.GITHUB_EVENT_PATH); process.exit(e.workflow_run.conclusion === 'success' ? 0 : 78)"
+          result=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" --paginate --jq '[.jobs[] | select(.name == "deploy") | .conclusion] | .[0] // "missing"')
+          if [ "$result" = success ]; then
+            echo 'deployed=true' >> "$GITHUB_OUTPUT"
+          elif [ "$result" = skipped ]; then
+            echo 'Geen testpublicatie uitgevoerd; browserproef overgeslagen.'
+            echo 'deployed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo "Onverwachte publicatiestatus: $result"
+            exit 1
+          fi
       - name: Checkout
+        if: ${{ steps.deployment.outputs.deployed == 'true' }}
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
       - name: Set up Node
+        if: ${{ steps.deployment.outputs.deployed == 'true' }}
         uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
       - name: Install browser test
+        if: ${{ steps.deployment.outputs.deployed == 'true' }}
         run: |
           npm ci
           npx playwright install --with-deps chromium
       - name: Verify loaded application
+        if: ${{ steps.deployment.outputs.deployed == 'true' }}
         env:
           PREPRODUCTION_URL: https://umeomilieuadvies.github.io/OwSelector-test/?revision=${{ github.event.workflow_run.head_sha }}
         run: EXPECTED_VERSION="$(tr -d '\r\n' < VERSION)" node tools/verify_preproduction_browser.mjs
